@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Early Warnings and Alerts — Integrated Disease Risk Prediction</title>
+  <link rel="stylesheet" href="/css/styles.css?v=9" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebarMount"></aside>
+
+    <div class="main-wrapper">
+      <header id="headerMount"></header>
+
+      <main style="display:flex;flex-direction:column;gap:18px;">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h1 class="card-title">Early Warnings and Alerts</h1>
+              <p class="card-subtitle">Today &amp; 7-Day warnings automatically generated from live weather, air quality, and ML predictions</p>
+            </div>
+            <a href="/prediction.html" class="btn btn-primary">Run New Prediction</a>
+          </div>
+
+          <div id="alertsBanner" class="status-banner"></div>
+
+          <div class="form-grid" style="align-items:end;">
+            <div class="form-group">
+              <label class="form-label" for="filterSeverity">Severity</label>
+              <select id="filterSeverity" class="form-control">
+                <option value="">All Severities</option>
+                <option value="Low">Low (Green)</option>
+                <option value="Medium">Medium (Amber)</option>
+                <option value="High">High (Red)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="filterDisease">Disease / Factor</label>
+              <select id="filterDisease" class="form-control">
+                <option value="">All Diseases</option>
+                <option value="Dengue">Dengue</option>
+                <option value="Malaria">Malaria</option>
+                <option value="Chikungunya">Chikungunya</option>
+                <option value="Cholera">Cholera</option>
+                <option value="Acute Diarrheal Diseases">Acute Diarrheal Diseases</option>
+                <option value="Influenza">Influenza</option>
+                <option value="Respiratory Infections">Respiratory Infections</option>
+                <option value="Asthma/COPD risk">Asthma/COPD risk</option>
+                <option value="Heat-related illness">Heat-related illness</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="filterAlertLocation">Location</label>
+              <select id="filterAlertLocation" class="form-control">
+                <option value="">All Locations</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="filterAlertDate">From Date</label>
+              <input id="filterAlertDate" type="date" class="form-control" />
+            </div>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:10px;">
+            <button id="applyAlertFiltersBtn" type="button" class="btn btn-primary">Apply Filters</button>
+            <button id="resetAlertFiltersBtn" type="button" class="btn btn-outline">Reset</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Alert ID</th>
+                  <th>Title</th>
+                  <th>Disease / Factor</th>
+                  <th>Location</th>
+                  <th>Severity</th>
+                  <th>Date &amp; Time</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="alertsTableBody">
+                <tr><td colspan="7"><div class="empty-state">Loading alerts...</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Alert Detail Modal -->
+  <div id="alertModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="card-header">
+        <h2 id="modalAlertTitle" class="card-title">Alert Details</h2>
+        <button id="closeAlertModal" type="button" class="pill-btn">Close</button>
+      </div>
+      <div id="modalAlertBody" style="display:flex;flex-direction:column;gap:12px;font-size:0.9rem;"></div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/alerts.js"></script>
+</body>
+</html>

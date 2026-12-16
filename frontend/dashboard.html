@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — Integrated Disease Risk Prediction</title>
+  <link rel="stylesheet" href="/css/styles.css?v=10" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Dashboard theme. Loads after styles.css so it overrides the old dashboard look.
+       Sidebar/header (from layout.js) keep their styles from styles.css. -->
+  <style>
+    :root {
+      --ink: #1B2B3A;
+      --muted: #64748B;
+      --line: #E3EAF0;
+      --page: #F3F7F6;
+      --surface: #FFFFFF;
+      --brand: #1F8A70;
+      --brand-dark: #166B56;
+      --brand-soft: #E4F4EE;
+      --low: #2E9D75;
+      --low-soft: #E3F5EE;
+      --med: #E2A12B;
+      --med-soft: #FDF3DC;
+      --high: #D9534F;
+      --high-soft: #FCE8E7;
+      --info: #0EA5E9;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 1px 2px rgba(27,43,58,.05), 0 6px 18px rgba(27,43,58,.06);
+    }
+
+    .main-wrapper { background: var(--page); color: var(--ink); }
+
+    /* ---------- Banner ---------- */
+    .status-banner {
+      display: flex; align-items: center; gap: 10px;
+      margin: 16px 24px 0; padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--high-soft); color: #8E2A27;
+      border: 1px solid #F3C5C3; border-left: 5px solid var(--high);
+      font-size: .92rem; font-weight: 600; text-decoration: none;
+    }
+    .status-banner[hidden] { display: none; }
+    .status-banner:hover { background: #FADBD9; }
+    .status-banner.is-info { background: #E6F2FB; color: #1B567F; border-color: #BFDDF3; border-left-color: var(--info); }
+    .status-banner:not([href]) { cursor: default; }
+    .status-banner.is-warning { background: var(--med-soft); color: #7A5410; border-color: #F2DCA8; border-left-color: var(--med); }
+
+    /* ---------- Layout ---------- */
+    .dashboard-grid {
+      display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 20px; padding: 20px 24px;
+    }
+    .dashboard-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+    @media (max-width: 1000px) {
+      .dashboard-grid { grid-template-columns: 1fr; padding: 16px; }
+      .status-banner { margin: 12px 16px 0; }
+      .dash-full { margin-left: 16px !important; margin-right: 16px !important; }
+    }
+
+    /* ---------- Cards ---------- */
+    .card {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px;
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .card-title { margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .card-subtitle { margin-top: 3px; font-size: .8rem; color: var(--muted); }
+
+    .live-dot {
+      width: 9px; height: 9px; border-radius: 50%; background: var(--low);
+      box-shadow: 0 0 0 0 rgba(46,157,117,.5); animation: livePulse 2s infinite;
+    }
+    @keyframes livePulse {
+      70% { box-shadow: 0 0 0 7px rgba(46,157,117,0); }
+      100% { box-shadow: 0 0 0 0 rgba(46,157,117,0); }
+    }
+    @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+
+    /* ---------- Buttons, pills, badges ---------- */
+    .pill-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 6px 14px; font-size: .78rem; font-weight: 600; font-family: inherit;
+      color: var(--brand-dark); background: var(--brand-soft);
+      border: 1px solid transparent; border-radius: 999px;
+      cursor: pointer; text-decoration: none; transition: background .15s, border-color .15s;
+    }
+    .pill-btn:hover { background: #D3EDE3; border-color: #B7DFD0; }
+    select.pill-btn { padding-right: 10px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 18px; font-size: .9rem; font-weight: 600; font-family: inherit;
+      border: 0; border-radius: var(--radius-sm); cursor: pointer; text-decoration: none;
+      transition: background .15s;
+    }
+    .btn-primary { background: var(--brand); color: #fff; }
+    .btn-primary:hover { background: var(--brand-dark); }
+    .btn-green { background: var(--brand); color: #fff; }
+    .btn-green:hover { background: var(--brand-dark); }
+
+    .badge {
+      display: inline-flex; align-items: center; padding: 4px 12px;
+      border-radius: 999px; font-size: .74rem; font-weight: 700;
+    }
+    .badge-neutral { background: #EDF1F5; color: #475569; }
+    .badge-low, .badge-success { background: var(--low-soft); color: #1B7355; }
+    .badge-medium, .badge-warning { background: var(--med-soft); color: #7A5410; }
+    .badge-high, .badge-danger { background: var(--high-soft); color: #A63632; }
+
+    .form-control {
+      width: 100%; box-sizing: border-box; font-family: inherit; color: var(--ink);
+      background: #fff; border: 1px solid #D4DEE6; border-radius: var(--radius-sm);
+      outline: none; transition: border-color .15s, box-shadow .15s;
+    }
+    .form-control:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(31,138,112,.18); }
+    .pill-btn:focus-visible, .btn:focus-visible { outline: 3px solid rgba(31,138,112,.4); outline-offset: 2px; }
+
+    .empty-state {
+      grid-column: 1 / -1; padding: 22px; text-align: center; font-size: .9rem;
+      color: var(--muted); background: #F8FAFB; border: 1px dashed #D4DEE6; border-radius: var(--radius-sm);
+    }
+
+    /* ---------- Current conditions ---------- */
+    .current-top-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap; padding: 16px; margin-bottom: 14px;
+      background: linear-gradient(135deg, #EAF6F1 0%, #F3FAF7 100%);
+      border: 1px solid #D5EBE2; border-radius: var(--radius);
+    }
+    .loc-hero { display: flex; align-items: center; gap: 12px; }
+    .loc-circle {
+      width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--brand); color: #fff; flex-shrink: 0;
+    }
+    .temp-hero { display: flex; align-items: center; gap: 12px; }
+    .temp-value { font-size: 2.3rem; font-weight: 800; line-height: 1; letter-spacing: -.02em; color: var(--ink); }
+
+    .weather-metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 560px) { .weather-metrics-grid { grid-template-columns: repeat(2, 1fr); } }
+    .mini-metric {
+      padding: 12px 14px; background: #F8FAFB; border: 1px solid var(--line); border-radius: var(--radius-sm);
+    }
+    .mini-metric-label { font-size: .74rem; color: var(--muted); font-weight: 600; }
+    .mini-metric-val { margin-top: 4px; font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+
+    /* ---------- Disease risk cards (JS can use these classes) ---------- */
+    .disease-risk-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .disease-card, .risk-card {
+      padding: 14px 16px; border-radius: var(--radius-sm);
+      background: #fff; border: 1px solid var(--line); border-left: 5px solid var(--muted);
+    }
+    .disease-card.risk-high,   .risk-card.risk-high   { border-left-color: var(--high); background: #FFFAF9; }
+    .disease-card.risk-medium, .risk-card.risk-medium { border-left-color: var(--med);  background: #FFFDF6; }
+    .disease-card.risk-low,    .risk-card.risk-low    { border-left-color: var(--low);  background: #F9FDFB; }
+    .disease-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .disease-name { font-size: 1rem; font-weight: 700; }
+    .disease-periods { display: flex; gap: 16px; margin-top: 8px; font-size: .8rem; color: var(--muted); }
+    .disease-periods strong { color: var(--ink); }
+    .disease-reason { margin-top: 8px; font-size: .84rem; color: #3B4B5C; }
+    .risk-ok {
+      grid-column: 1 / -1; padding: 18px; border-radius: var(--radius-sm); text-align: center;
+      background: var(--low-soft); color: #1B7355; font-weight: 600; font-size: .92rem;
+    }
+
+    /* Watchlist chips + search suggestions */
+    .map-area-results { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .map-area-results button, .map-area-results .chip {
+      font-family: inherit; font-size: .8rem; font-weight: 600; padding: 6px 12px;
+      color: var(--ink); background: #F1F5F8; border: 1px solid var(--line);
+      border-radius: 999px; cursor: pointer; text-align: left;
+    }
+    .map-area-results button:hover, .map-area-results .chip:hover { background: var(--brand-soft); border-color: #B7DFD0; }
+    #mapAreaResults {
+      position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 1200;
+      display: none; flex-direction: column; gap: 0; padding: 4px; margin: 0;
+      background: #fff; border: 1px solid var(--line); border-radius: var(--radius-sm);
+      box-shadow: 0 10px 28px rgba(27,43,58,.16); max-height: 300px; overflow-y: auto;
+    }
+    #mapAreaResults.open { display: flex; }
+    #mapAreaResults .sugg {
+      width: 100%; text-align: left; border: 0; border-radius: 8px; background: transparent;
+      padding: 9px 12px; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; gap: 2px;
+    }
+    #mapAreaResults .sugg strong { font-size: .86rem; color: var(--ink); }
+    #mapAreaResults .sugg span { font-size: .75rem; color: var(--muted); }
+    #mapAreaResults .sugg:hover, #mapAreaResults .sugg.active { background: var(--brand-soft); }
+    #mapAreaResults .sugg-note { padding: 8px 12px 4px; font-size: .76rem; font-weight: 600; color: var(--brand-dark); }
+    #mapAreaResults .sugg small { font-size: .68rem; font-weight: 700; color: var(--brand-dark); }
+    #mapAreaResults .sugg-empty { padding: 12px; font-size: .84rem; color: var(--muted); }
+
+    /* ---------- Map ---------- */
+    .map-toolbar { display: flex; gap: 8px; margin-bottom: 10px; }
+    .dash-map-box {
+      height: 330px; border-radius: var(--radius); overflow: hidden;
+      border: 1px solid var(--line); z-index: 0;
+    }
+    .map-legend {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      margin-top: 12px; font-size: .78rem; color: var(--muted);
+    }
+    .map-legend-items { display: flex; gap: 14px; }
+    .map-legend-items span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+    #dashMapSummary { padding: 10px 14px; background: #F8FAFB; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+
+    /* ---------- Air quality ---------- */
+    .aqi-body { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin-bottom: 14px; }
+    .aqi-gauge-wrap { position: relative; width: 170px; height: 170px; flex-shrink: 0; }
+    .aqi-gauge-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; pointer-events: none;
+    }
+    .aqi-score { font-size: 2.1rem; font-weight: 800; line-height: 1; }
+    .aqi-cat { margin-top: 4px; font-size: .78rem; font-weight: 600; color: var(--muted); }
+    .aqi-tiers { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 180px; }
+    .aqi-tier-chip {
+      padding: 8px 12px; font-size: .8rem; font-weight: 600; border-radius: var(--radius-sm);
+      background: #F1F5F8; color: var(--muted); border: 1px solid transparent;
+    }
+    #tierLow.active,  .aqi-tier-chip.active-low  { background: var(--low-soft); color: #1B7355; border-color: #BFE5D5; }
+    #tierMod.active,  .aqi-tier-chip.active-medium { background: var(--med-soft); color: #7A5410; border-color: #F2DCA8; }
+    #tierHigh.active, .aqi-tier-chip.active-high { background: var(--high-soft); color: #A63632; border-color: #F3C5C3; }
+    .pollutant-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 560px) { .pollutant-chips { grid-template-columns: repeat(2, 1fr); } }
+    .pollutant-chip {
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 4px;
+      background: #F8FAFB; border: 1px solid var(--line); border-radius: var(--radius-sm);
+    }
+    .pollutant-chip span { font-size: .72rem; color: var(--muted); font-weight: 600; }
+    .pollutant-chip strong { font-size: 1rem; }
+
+    /* ---------- Full width trends + footer ---------- */
+    .dash-full { margin: 0 24px 20px; }
+    .disclaimer-card { display: flex; align-items: center; gap: 12px; background: #F4F8FB; box-shadow: none; }
+    .disclaimer-icon {
+      width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center;
+      background: var(--info); color: #fff; font-weight: 800; font-size: .85rem; font-style: italic;
+    }
+
+    /* Leaflet popup */
+    .leaflet-popup-content-wrapper { border-radius: 12px; }
+    .leaflet-popup-content { font-family: inherit; font-size: .85rem; }
+  </style>
+
+    <link rel="stylesheet" href="/css/theme.css?v=1" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebarMount"></aside>
+
+    <div class="main-wrapper">
+      <header id="headerMount"></header>
+
+      <!-- High-risk banner: JS shows this only when a High risk disease exists.
+           Example: "High risk: Dengue in Anantapur. View details" -->
+      <a id="dashboardBanner" class="status-banner" href="/alerts.html" hidden></a>
+
+      <main class="dashboard-grid">
+        <!-- LEFT COLUMN -->
+        <div class="dashboard-col">
+
+          <!-- Current Conditions -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title"><span class="live-dot" title="Live API Connected"></span>Current conditions</h2>
+                <div id="dashWeatherUpdated" class="card-subtitle">Loading live Open-Meteo weather...</div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button id="dashTempUnitToggle" type="button" class="pill-btn" title="Switch between Celsius and Fahrenheit">°C / °F</button>
+                <a href="/monitoring.html" class="pill-btn">View More</a>
+              </div>
+            </div>
+
+            <div class="current-top-row">
+              <div class="loc-hero">
+                <div class="loc-circle">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+                  </svg>
+                </div>
+                <div>
+                  <div id="dashLocName" style="font-size:1.08rem;font-weight:700;">--</div>
+                  <div id="dashLocSub" style="font-size:0.8rem;color:#64748B;">--</div>
+                </div>
+              </div>
+
+              <div class="temp-hero">
+                <div id="dashWeatherIcon" style="display:flex;align-items:center;">
+                  <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#F2B544" stroke-width="1.8">
+                    <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+                  </svg>
+                </div>
+                <div>
+                  <div id="dashTemp" class="temp-value">--</div>
+                  <div id="dashCondition" style="font-size:0.82rem;color:#64748B;margin-top:4px;">--</div>
+                </div>
+              </div>
+
+              <span id="dashComfortPill" class="badge badge-neutral">Live API</span>
+            </div>
+
+            <div class="weather-metrics-grid">
+              <div class="mini-metric">
+                <div>
+                  <div class="mini-metric-label">Wind</div>
+                  <div id="dashWind" class="mini-metric-val">--</div>
+                </div>
+              </div>
+              <div class="mini-metric">
+                <div>
+                  <div class="mini-metric-label">Humidity</div>
+                  <div id="dashHumidity" class="mini-metric-val">--</div>
+                </div>
+              </div>
+              <div class="mini-metric">
+                <div>
+                  <div class="mini-metric-label">Rainfall</div>
+                  <div id="dashRainfall" class="mini-metric-val">--</div>
+                </div>
+              </div>
+              <div class="mini-metric">
+                <div>
+                  <div class="mini-metric-label">Air Pressure</div>
+                  <div id="dashPressure" class="mini-metric-val">--</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- High-Risk Diseases (max 3 cards) -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">High-risk diseases</h2>
+                <div id="dashRiskSubtitle" class="card-subtitle">Today and next 7 days for the selected location</div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button id="rescanRisksBtn" type="button" class="pill-btn">Re-scan</button>
+                <a href="/prediction.html" class="pill-btn">View All</a>
+              </div>
+            </div>
+
+            <!-- dashboard.js fills only HIGH-risk diseases (max 3). If none: "No high-risk disease right now." -->
+            <div id="dashDiseaseGrid" class="disease-risk-grid">
+              <div class="empty-state">Loading predictions...</div>
+            </div>
+          </section>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div class="dashboard-col">
+
+          <!-- Live Map: search any state / city / area, colored by risk -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title"><span class="live-dot" title="Interactive Live Map"></span>Location &amp; risk map</h2>
+                <div class="card-subtitle">Search any city, town or area in India. The map shows its risk color.</div>
+              </div>
+              <button id="useLiveGpsBtn" type="button" class="pill-btn" title="Use browser GPS location">
+                Use my location
+              </button>
+            </div>
+
+            <div class="map-toolbar" style="position:relative;">
+              <select id="mapStateFilter" class="form-control" style="max-width:155px;padding:8px 10px;font-size:0.82rem;" aria-label="Filter by State">
+                <option value="">All India</option>
+              </select>
+              <input id="mapAreaInput" type="text" class="form-control" style="padding:8px 12px;font-size:0.84rem;"
+                     placeholder="Search e.g. Anantapur, Gooty, Tadipatri" autocomplete="off" />
+              <button id="mapAreaSearchBtn" type="button" class="btn btn-primary" style="padding:8px 14px;font-size:0.84rem;">Search</button>
+
+              <!-- Search suggestions: INSIDE the toolbar so it positions correctly -->
+              <div id="mapAreaResults" class="map-area-results"></div>
+            </div>
+
+            <div id="dashMap" class="dash-map-box" aria-label="Interactive location and disease risk map"></div>
+
+            <!-- Selected area summary: JS fills after search/click -->
+            <div id="dashMapSummary" style="margin-top:10px;font-size:0.86rem;color:#263445;">
+              Search an area to see its overall risk and top disease.
+            </div>
+
+            <div class="map-legend">
+              <div class="map-legend-items">
+                <span><span class="legend-dot" style="background:#2E9D75;"></span>Low</span>
+                <span><span class="legend-dot" style="background:#F2B544;"></span>Medium</span>
+                <span><span class="legend-dot" style="background:#D9534F;"></span>High</span>
+              </div>
+              <span id="dashMapCoords">--</span>
+            </div>
+          </section>
+
+          <!-- Air Quality -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Air Quality</h2>
+                <div id="dashAqiSource" class="card-subtitle">Open-Meteo Air Quality API</div>
+              </div>
+              <a href="/monitoring.html" class="pill-btn">Details</a>
+            </div>
+
+            <div class="aqi-body">
+              <div class="aqi-gauge-wrap">
+                <canvas id="dashAqiGauge"></canvas>
+                <div class="aqi-gauge-center">
+                  <div id="dashAqiScore" class="aqi-score">--</div>
+                  <div id="dashAqiCat" class="aqi-cat">--</div>
+                </div>
+              </div>
+
+              <div class="aqi-tiers">
+                <div id="tierLow" class="aqi-tier-chip">Low Risk (0–50)</div>
+                <div id="tierMod" class="aqi-tier-chip">Moderate Risk (51–150)</div>
+                <div id="tierHigh" class="aqi-tier-chip">High Risk (151+)</div>
+              </div>
+            </div>
+
+            <div class="pollutant-chips">
+              <div class="pollutant-chip"><span>PM2.5</span><strong id="dashPm25">--</strong></div>
+              <div class="pollutant-chip"><span>PM10</span><strong id="dashPm10">--</strong></div>
+              <div class="pollutant-chip"><span>NO2</span><strong id="dashNo2">--</strong></div>
+              <div class="pollutant-chip"><span>O3</span><strong id="dashO3">--</strong></div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- Environmental Trends: full width -->
+      <section class="card dash-full">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Environmental trends</h2>
+            <div class="card-subtitle">Temperature, humidity, rainfall and air quality (Open-Meteo)</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select id="trendMetricSelect" class="pill-btn" aria-label="Trend Metric">
+              <option value="temperature">Temperature (°C)</option>
+              <option value="humidity">Humidity (%)</option>
+              <option value="rainfall">Rainfall (mm)</option>
+              <option value="aqi">Air Quality (US AQI)</option>
+            </select>
+            <select id="trendRangeSelect" class="pill-btn" aria-label="Trend Range">
+              <option value="daily">Daily</option>
+              <option value="hourly">Hourly (24h)</option>
+            </select>
+          </div>
+        </div>
+        <div style="position:relative;height:260px;">
+          <canvas id="dashTrendsChart"></canvas>
+        </div>
+      </section>
+
+      <!-- Footer disclaimer -->
+      <footer class="disclaimer-card card dash-full" style="margin-bottom:24px;">
+        <div class="disclaimer-icon">i</div>
+        <div style="font-size:0.88rem;color:#263445;">
+          AI predictions are based on environmental and epidemiological data and are not a substitute for professional medical advice.
+          <a href="/about.html" style="margin-left:6px;font-weight:600;">Learn more</a>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script src="/js/api.js?v=12"></script>
+  <script src="/js/layout.js?v=10"></script>
+  <script src="/js/dashboard.js?v=13"></script>
+</body>
+</html>

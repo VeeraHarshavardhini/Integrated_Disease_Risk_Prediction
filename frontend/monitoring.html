@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Climate and Environmental Monitoring — Integrated Disease Risk Prediction</title>
+  <link rel="stylesheet" href="/css/styles.css?v=9" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebarMount"></aside>
+
+    <div class="main-wrapper">
+      <header id="headerMount"></header>
+
+      <main style="display:flex;flex-direction:column;gap:18px;">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h1 class="card-title">Climate and Environmental Monitoring</h1>
+              <p id="monSubtitle" class="card-subtitle">Real-time Open-Meteo Weather, Open-Meteo Air Quality, and global place search</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button id="monTempUnitToggle" type="button" class="pill-btn">°C / °F</button>
+              <a href="/prediction.html" class="pill-btn">Check Disease Risk →</a>
+              <button id="refreshMonitoringBtn" type="button" class="pill-btn">Refresh Live Data</button>
+            </div>
+          </div>
+
+          <div id="monBanner" class="status-banner"></div>
+
+          <div class="form-grid" style="align-items:end;">
+            <div class="form-group">
+              <label class="form-label" for="monLocationSelect">Selected Location</label>
+              <select id="monLocationSelect" class="form-control"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="monForecastDays">Forecast Window</label>
+              <select id="monForecastDays" class="form-control">
+                <option value="1">24 Hours (1 Day)</option>
+                <option value="3">3-Day Forecast</option>
+                <option value="5" selected>5-Day Forecast</option>
+                <option value="7">7-Day Forecast (Weather)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="monCitySearch">Search New Location (Nominatim / OSM)</label>
+              <div style="display:flex;gap:8px;">
+                <input id="monCitySearch" type="text" class="form-control" placeholder="e.g. Pune, Nairobi, Toronto..." />
+                <button id="monSearchBtn" type="button" class="btn btn-primary">Search</button>
+              </div>
+            </div>
+          </div>
+          <div id="monSearchResults" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;"></div>
+        </section>
+
+        <!-- Weather & Air Quality Metrics -->
+        <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Live Weather Parameters</h2>
+                <div id="monWeatherSource" class="card-subtitle">Open-Meteo Weather API</div>
+              </div>
+            </div>
+            <div class="pollutant-chips" style="margin-top:0;">
+              <div class="pollutant-chip"><span>Temperature</span><strong id="mTemp">--</strong></div>
+              <div class="pollutant-chip"><span>Feels Like</span><strong id="mFeels">--</strong></div>
+              <div class="pollutant-chip"><span>Humidity</span><strong id="mHum">--</strong></div>
+              <div class="pollutant-chip"><span>Rainfall / Precip</span><strong id="mRain">--</strong></div>
+              <div class="pollutant-chip"><span>Wind Speed</span><strong id="mWind">--</strong></div>
+              <div class="pollutant-chip"><span>UV Index</span><strong id="mUv">--</strong></div>
+              <div class="pollutant-chip"><span>Condition</span><strong id="mCond">--</strong></div>
+              <div class="pollutant-chip"><span>Surface Pressure</span><strong id="mPress">--</strong></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Air Quality &amp; Pollutants</h2>
+                <div id="monAqSource" class="card-subtitle">Open-Meteo Air Quality API</div>
+              </div>
+              <span id="mAqBadge" class="badge badge-neutral">--</span>
+            </div>
+            <div class="pollutant-chips" style="margin-top:0;">
+              <div class="pollutant-chip"><span>US AQI</span><strong id="mUsAqi">--</strong></div>
+              <div class="pollutant-chip"><span>European AQI</span><strong id="mEuAqi">--</strong></div>
+              <div class="pollutant-chip"><span>PM2.5</span><strong id="mPm25">--</strong></div>
+              <div class="pollutant-chip"><span>PM10</span><strong id="mPm10">--</strong></div>
+              <div class="pollutant-chip"><span>NO2</span><strong id="mNo2">--</strong></div>
+              <div class="pollutant-chip"><span>O3 (Ozone)</span><strong id="mO3">--</strong></div>
+              <div class="pollutant-chip"><span>CO</span><strong id="mCo">--</strong></div>
+              <div class="pollutant-chip"><span>SO2</span><strong id="mSo2">--</strong></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Environmental Charts -->
+        <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Temperature &amp; Humidity Forecast</h2>
+            </div>
+            <div style="position:relative;height:250px;">
+              <canvas id="monWeatherChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Daily Rainfall Forecast (mm)</h2>
+            </div>
+            <div style="position:relative;height:250px;">
+              <canvas id="monRainChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card" style="grid-column:1 / -1;">
+            <div class="card-header">
+              <h2 class="card-title">Air Quality &amp; Particulate Trends (PM2.5 / PM10 / O3)</h2>
+            </div>
+            <div style="position:relative;height:250px;">
+              <canvas id="monAqChart"></canvas>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js?v=7"></script>
+  <script src="/js/layout.js?v=7"></script>
+  <script src="/js/monitoring.js?v=7"></script>
+</body>
+</html>

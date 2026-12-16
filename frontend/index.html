@@ -1,0 +1,1420 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>HealthWarning AI | Disease Risk Prediction</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+
+/* GLOBAL */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  color: #102b46;
+  background: #ffffff;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* NAVBAR */
+
+.navbar {
+  height: 76px;
+  padding: 0 7%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #ffffff;
+  border-bottom: 1px solid #e3edf5;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-icon {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  color: white;
+  font-size: 23px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1769aa, #12a99a);
+}
+
+.brand-name {
+  font-family: 'Manrope', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.brand-sub {
+  font-size: 10px;
+  color: #8191a3;
+}
+
+.nav-links {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+}
+
+.nav-links a {
+  font-size: 13px;
+  font-weight: 600;
+  color: #52677c;
+  transition: 0.2s;
+}
+
+.nav-links a:hover {
+  color: #1769aa;
+}
+
+.nav-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  transition: 0.25s;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: #1769aa;
+  color: white;
+}
+
+.btn-primary:hover {
+  background: #104d80;
+  transform: translateY(-2px);
+}
+
+.btn-outline {
+  border: 1px solid #dce7ef;
+  color: #102b46;
+  background: white;
+}
+
+.btn-outline:hover {
+  border-color: #1769aa;
+  color: #1769aa;
+}
+
+/* HERO */
+
+.hero {
+  min-height: 590px;
+  padding: 95px 7% 85px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+
+  background:
+    radial-gradient(circle at 10% 20%, rgba(18,169,154,0.10), transparent 30%),
+    radial-gradient(circle at 90% 80%, rgba(23,105,170,0.10), transparent 32%),
+    linear-gradient(135deg, #f4faff, #ffffff, #f0fbfa);
+}
+
+.hero-content {
+  max-width: 900px;
+  width: 100%;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 17px;
+  border-radius: 30px;
+  background: #e7f6f4;
+  color: #087d73;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  margin-bottom: 27px;
+}
+
+.badge-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #12a99a;
+}
+
+.hero h1 {
+  font-family: 'Manrope', sans-serif;
+  font-size: clamp(38px, 5.5vw, 66px);
+  line-height: 1.15;
+  letter-spacing: -2px;
+  color: #102b46;
+  margin-bottom: 23px;
+}
+
+.hero h1 span {
+  background: linear-gradient(90deg, #1769aa, #12a99a);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero-description {
+  max-width: 680px;
+  margin: 0 auto 32px;
+  color: #60758a;
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.hero-buttons {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.hero-buttons .btn {
+  padding: 15px 25px;
+}
+
+.hero-bottom {
+  margin-top: 55px;
+  padding-top: 25px;
+  border-top: 1px solid #e1edf3;
+}
+
+.hero-bottom > span {
+  display: block;
+  color: #8191a3;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.hero-diseases {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hero-diseases span {
+  padding: 9px 15px;
+  border: 1px solid #dceaf0;
+  border-radius: 30px;
+  background: #ffffff;
+  color: #416178;
+  font-size: 11px;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.hero-diseases span:hover {
+  border-color: #12a99a;
+  color: #087d73;
+  transform: translateY(-2px);
+}
+
+/* DATA SOURCES */
+
+.info-strip {
+  padding: 25px 7%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 35px;
+  border-bottom: 1px solid #e3edf5;
+}
+
+.info-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #52677c;
+}
+
+.info-check {
+  color: #12a99a;
+  font-size: 17px;
+}
+
+/* COMMON SECTIONS */
+
+.section {
+  padding: 85px 7%;
+}
+
+.section-heading {
+  max-width: 680px;
+  text-align: center;
+  margin: 0 auto 45px;
+}
+
+.section-kicker {
+  color: #12a99a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  margin-bottom: 13px;
+}
+
+.section-heading h2 {
+  font-family: 'Manrope', sans-serif;
+  font-size: clamp(27px, 3vw, 37px);
+  letter-spacing: -1px;
+  margin-bottom: 14px;
+}
+
+.section-heading p {
+  color: #52677c;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+/* DISEASE CARDS */
+
+.disease-section {
+  background: white;
+}
+
+.disease-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.disease-card {
+  padding: 26px;
+  border: 1px solid #e3edf5;
+  border-radius: 16px;
+  background: white;
+  transition: 0.25s;
+}
+
+.disease-card:hover {
+  transform: translateY(-6px);
+  border-color: #a4d7d7;
+  box-shadow: 0 16px 35px rgba(20,76,110,0.09);
+}
+
+.disease-icon {
+  width: 51px;
+  height: 51px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  font-size: 24px;
+  background: #eaf5fb;
+  margin-bottom: 20px;
+}
+
+.disease-card h3 {
+  font-size: 17px;
+  margin-bottom: 10px;
+}
+
+.disease-card p {
+  font-size: 12px;
+  line-height: 1.8;
+  color: #52677c;
+}
+
+.disease-tag {
+  display: inline-block;
+  margin-top: 16px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  color: #087e78;
+  background: #e9f7f5;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* OBJECTIVES */
+
+.objectives-section {
+  background: #f4f8fc;
+}
+
+.objective-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.objective-card {
+  padding: 28px;
+  background: white;
+  border: 1px solid #e3edf5;
+  border-radius: 16px;
+  transition: 0.25s;
+}
+
+.objective-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(20,76,110,0.07);
+}
+
+.objective-number {
+  color: #12a99a;
+  font-size: 12px;
+  font-weight: 800;
+  margin-bottom: 19px;
+}
+
+.objective-card h3 {
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+
+.objective-card p {
+  color: #52677c;
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+/* WORKFLOW */
+
+.workflow-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 17px;
+}
+
+.workflow-card {
+  padding: 25px 20px;
+  border: 1px solid #e3edf5;
+  border-radius: 15px;
+  background: white;
+  transition: 0.25s;
+}
+
+.workflow-card:hover {
+  border-color: #9dcbd5;
+  transform: translateY(-5px);
+}
+
+.workflow-step {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: white;
+  background: linear-gradient(135deg, #1769aa, #12a99a);
+  font-size: 13px;
+  font-weight: 800;
+  margin-bottom: 20px;
+}
+
+.workflow-card h3 {
+  font-size: 14px;
+  margin-bottom: 11px;
+}
+
+.workflow-card p {
+  color: #52677c;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+/* FEATURES */
+
+.features-section {
+  background: #f4f8fc;
+}
+
+.features-layout {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  align-items: center;
+  gap: 55px;
+}
+
+.features-intro h2 {
+  font-family: 'Manrope', sans-serif;
+  font-size: 34px;
+  line-height: 1.25;
+  margin-bottom: 18px;
+}
+
+.features-intro p {
+  font-size: 13px;
+  line-height: 1.9;
+  color: #52677c;
+  margin-bottom: 23px;
+}
+
+.feature-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 17px;
+  background: white;
+  border: 1px solid #e3edf5;
+  border-radius: 13px;
+}
+
+.feature-symbol {
+  width: 35px;
+  height: 35px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #eaf5fb;
+  font-size: 17px;
+}
+
+.feature-item h3 {
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.feature-item p {
+  font-size: 10px;
+  line-height: 1.6;
+  color: #52677c;
+}
+
+/* CTA */
+
+.cta-section {
+  padding: 75px 7%;
+}
+
+.cta {
+  text-align: center;
+  padding: 65px 25px;
+  border-radius: 22px;
+  color: white;
+  background: linear-gradient(120deg, #104d80, #117e8b);
+}
+
+.cta h2 {
+  font-family: 'Manrope', sans-serif;
+  font-size: clamp(25px, 3vw, 36px);
+  margin-bottom: 14px;
+}
+
+.cta p {
+  max-width: 570px;
+  margin: 0 auto 25px;
+  color: #d5e9ef;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.cta .btn {
+  background: white;
+  color: #104d80;
+  padding: 14px 23px;
+}
+
+.cta .btn:hover {
+  transform: translateY(-3px);
+}
+
+/* DISCLAIMER */
+
+.disclaimer {
+  padding: 20px 7%;
+  background: #f8fafc;
+  border-top: 1px solid #e3edf5;
+  text-align: center;
+  color: #718096;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+/* FOOTER */
+
+.footer {
+  padding: 25px 7%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  background: #102b46;
+  color: white;
+  font-size: 11px;
+}
+
+.footer strong {
+  font-size: 14px;
+}
+
+.footer span {
+  color: #a9c0d1;
+}
+
+.footer-right {
+  color: #b6c9d7;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1000px) {
+
+  .nav-links {
+    gap: 15px;
+  }
+
+  .workflow-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+}
+
+@media (max-width: 760px) {
+
+  .navbar {
+    height: auto;
+    min-height: 70px;
+    padding: 13px 5%;
+  }
+
+  .nav-links {
+    display: none;
+  }
+
+  .brand-name {
+    font-size: 16px;
+  }
+
+  .nav-actions .btn {
+    padding: 10px 12px;
+    font-size: 11px;
+  }
+
+  .hero {
+    min-height: auto;
+    padding: 75px 6% 60px;
+  }
+
+  .hero h1 {
+    font-size: 43px;
+  }
+
+  .section {
+    padding: 65px 6%;
+  }
+
+  .disease-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .objective-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .features-layout {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+
+  .info-strip {
+    gap: 18px 25px;
+  }
+
+  .cta-section {
+    padding: 55px 6%;
+  }
+
+}
+
+@media (max-width: 480px) {
+
+  .hero h1 {
+    font-size: 36px;
+    letter-spacing: -1.5px;
+  }
+
+  .hero-description {
+    font-size: 13px;
+  }
+
+  .hero-buttons {
+    flex-direction: column;
+  }
+
+  .hero-buttons .btn {
+    width: 100%;
+  }
+
+  .disease-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .workflow-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .feature-list {
+    grid-template-columns: 1fr;
+  }
+
+  .footer {
+    flex-direction: column;
+    text-align: center;
+  }
+
+}
+
+
+
+/* ================= REDESIGNED VISUAL THEME ================= */
+:root {
+  --hw-ink: #17231d;
+  --hw-muted: #66736a;
+  --hw-green: #176b4b;
+  --hw-green-dark: #104b37;
+  --hw-lime: #c7e36b;
+  --hw-cream: #f6f5ee;
+  --hw-paper: #fffefa;
+  --hw-line: #e4e6d9;
+}
+
+body {
+  color: var(--hw-ink);
+  background: var(--hw-cream);
+}
+
+.navbar {
+  background: rgba(255,254,250,.94);
+  border-bottom: 1px solid var(--hw-line);
+  backdrop-filter: blur(14px);
+}
+
+.brand-icon {
+  border-radius: 15px;
+  background: linear-gradient(145deg, var(--hw-green-dark), var(--hw-green));
+  box-shadow: 0 8px 18px rgba(23,107,75,.2);
+}
+
+.brand-name { color: var(--hw-ink); }
+.brand-sub { color: #849087; }
+
+.nav-links a { color: #58665d; }
+.nav-links a:hover { color: var(--hw-green); }
+
+.btn { border-radius: 999px; padding: 12px 22px; }
+.btn-primary {
+  color: #fff;
+  background: var(--hw-green);
+  box-shadow: 0 8px 18px rgba(23,107,75,.17);
+}
+.btn-primary:hover { background: var(--hw-green-dark); }
+.btn-outline {
+  color: var(--hw-ink);
+  border: 1px solid #cfd7ca;
+  background: transparent;
+}
+.btn-outline:hover { border-color: var(--hw-green); color: var(--hw-green); }
+
+.hero {
+  min-height: 620px;
+  padding: 100px 8% 90px;
+  justify-content: flex-start;
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 83% 22%, rgba(199,227,107,.18), transparent 24%),
+    radial-gradient(circle at 90% 85%, rgba(76,143,103,.22), transparent 34%),
+    linear-gradient(120deg, #172b22 0%, #1d4936 56%, #123c2d 100%);
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  width: 390px;
+  height: 390px;
+  right: 7%;
+  top: 50%;
+  transform: translateY(-42%);
+  border: 1px solid rgba(220,239,194,.22);
+  border-radius: 50%;
+  box-shadow: 0 0 0 34px rgba(220,239,194,.035), 0 0 0 70px rgba(220,239,194,.025);
+  pointer-events: none;
+}
+.hero-content {
+  max-width: 760px;
+  position: relative;
+  z-index: 1;
+}
+.hero-badge {
+  color: #d8eea1;
+  background: rgba(199,227,107,.12);
+  border: 1px solid rgba(199,227,107,.25);
+}
+.badge-dot { background: var(--hw-lime); }
+.hero h1 { color: #fffdf5; }
+.hero h1 span {
+  background: linear-gradient(90deg, #d4ee8b, #9ed5a8);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero-description { color: #d0ddd2; }
+.hero .btn-primary {
+  color: #1b2c20;
+  background: var(--hw-lime);
+  box-shadow: 0 10px 24px rgba(0,0,0,.15);
+}
+.hero .btn-primary:hover { background: #d9ef9a; }
+.hero .btn-outline {
+  color: #f6f8ef;
+  border-color: rgba(255,255,255,.35);
+  background: rgba(255,255,255,.06);
+}
+.hero .btn-outline:hover { color: #fff; border-color: var(--hw-lime); }
+.hero-bottom { border-top-color: rgba(255,255,255,.2); }
+.hero-bottom > span { color: #c1d0c3; }
+.hero-diseases span {
+  color: #e5eee3;
+  background: rgba(255,255,255,.07);
+  border-color: rgba(255,255,255,.18);
+}
+.hero-diseases span:hover {
+  color: #e6f5b9;
+  border-color: var(--hw-lime);
+}
+
+.section { padding-top: 88px; padding-bottom: 88px; }
+.section-kicker { color: var(--hw-green); letter-spacing: 2px; }
+.section-heading h2,
+.features-intro h2 { color: var(--hw-ink); letter-spacing: -1px; }
+.section-heading p,
+.features-intro p { color: var(--hw-muted); }
+
+.disease-section { background: var(--hw-paper); }
+.disease-card,
+.objective-card,
+.workflow-card,
+.feature-item {
+  background: var(--hw-paper);
+  border: 1px solid var(--hw-line);
+  border-radius: 22px;
+  box-shadow: 0 8px 24px rgba(30,52,37,.045);
+  transition: transform .28s ease, box-shadow .28s ease, border-color .28s ease;
+}
+.disease-card:hover,
+.objective-card:hover,
+.workflow-card:hover,
+.feature-item:hover {
+  transform: translateY(-7px);
+  border-color: #b8cda9;
+  box-shadow: 0 18px 38px rgba(30,72,46,.11);
+}
+.disease-icon,
+.feature-symbol {
+  background: #edf3e4;
+  color: var(--hw-green);
+  border-radius: 16px;
+}
+.disease-card h3,
+.objective-card h3,
+.workflow-card h3,
+.feature-item h3 { color: var(--hw-ink); }
+.disease-card p,
+.objective-card p,
+.workflow-card p,
+.feature-item p { color: var(--hw-muted); }
+.disease-tag {
+  color: #236545;
+  background: #edf5e7;
+  border-radius: 999px;
+}
+.objectives-section,
+.features-section { background: #eeefe5; }
+.objective-number { color: var(--hw-green); }
+.workflow-step {
+  color: #1d3326;
+  background: linear-gradient(145deg, #d5ec94, #a8d2a9);
+  border-radius: 14px;
+}
+.cta-section {
+  background: var(--hw-cream);
+  padding: 72px 7%;
+}
+.cta {
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(199,227,107,.18), transparent 28%),
+    linear-gradient(120deg, #173a2b, #205b40);
+  color: #fff;
+  box-shadow: 0 20px 45px rgba(23,65,43,.16);
+}
+.cta h2 { color: #fffdf5; }
+.cta p { color: #d3e0d3; }
+.cta .btn {
+  color: #1a2b20;
+  background: var(--hw-lime);
+}
+.disclaimer {
+  margin: 24px 7%;
+  padding: 18px 22px;
+  color: #5d685d;
+  background: #eeefe5;
+  border: 1px solid #dfe4d5;
+  border-left: 4px solid #8aa95d;
+  border-radius: 12px;
+}
+.footer {
+  background: #14271e;
+  color: #f5f6ec;
+}
+.footer span,
+.footer-right { color: #b7c8b8; }
+
+/* Small-screen refinements */
+@media (max-width: 760px) {
+  .hero { min-height: auto; padding: 78px 6% 64px; }
+  .hero::after { width: 220px; height: 220px; right: -100px; top: 75%; }
+  .hero h1 { letter-spacing: -1px; }
+  .section { padding-top: 64px; padding-bottom: 64px; }
+  .disclaimer { margin-left: 5%; margin-right: 5%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+
+<header class="navbar">
+
+  <a href="/" class="brand">
+
+    <div class="brand-icon">✚</div>
+
+    <div>
+      <div class="brand-name">HealthWarning AI</div>
+      <div class="brand-sub">Climate-Health Intelligence</div>
+    </div>
+
+  </a>
+
+  <nav class="nav-links">
+    <a href="#diseases">Diseases</a>
+    <a href="#objectives">Objectives</a>
+    <a href="#how-it-works">How It Works</a>
+    <a href="#features">Features</a>
+  </nav>
+
+  <div class="nav-actions">
+
+    <a href="/login.html" class="btn btn-outline" id="loginLink">
+      Login
+    </a>
+
+    <a href="/register.html" class="btn btn-primary">
+      Get Started ↗
+    </a>
+
+  </div>
+
+</header>
+
+
+<main>
+
+<!-- HERO SECTION -->
+
+<section class="hero" id="home">
+
+  <div class="hero-content">
+
+    <div class="hero-badge">
+      <span class="badge-dot"></span>
+      AI-POWERED PUBLIC HEALTH INTELLIGENCE
+    </div>
+
+    <h1>
+      Predict Disease Risks.<br>
+      Build a <span>Healthier Future.</span>
+    </h1>
+
+    <p class="hero-description">
+      Discover how climate, environmental and epidemiological
+      data can help identify potential disease risks.
+      An intelligent approach to early warning and
+      public health awareness.
+    </p>
+
+    <div class="hero-buttons">
+
+      <a href="/register.html" class="btn btn-primary">
+        Get Started →
+      </a>
+
+      <a href="#how-it-works" class="btn btn-outline">
+        Explore How It Works
+      </a>
+
+    </div>
+
+    <div class="hero-bottom">
+
+      <span>Monitoring Six Disease Categories</span>
+
+      <div class="hero-diseases">
+        <span>Dengue</span>
+        <span>Malaria</span>
+        <span>Chikungunya</span>
+        <span>Cholera</span>
+        <span>Acute Diarrheal Diseases</span>
+        <span>Influenza</span>
+      </div>
+
+    </div>
+
+  </div>
+
+</section>
+
+
+<!-- DATA SOURCES -->
+
+<section class="info-strip">
+
+  <div class="info-item">
+    <span class="info-check">✓</span>
+    Climate Data
+  </div>
+
+  <div class="info-item">
+    <span class="info-check">✓</span>
+    Air Quality Data
+  </div>
+
+  <div class="info-item">
+    <span class="info-check">✓</span>
+    Location Information
+  </div>
+
+  <div class="info-item">
+    <span class="info-check">✓</span>
+    Machine Learning
+  </div>
+
+  <div class="info-item">
+    <span class="info-check">✓</span>
+    Health Data Integration
+  </div>
+
+</section>
+
+
+<!-- DISEASE CATEGORIES -->
+
+<section class="section disease-section" id="diseases">
+
+  <div class="section-heading">
+
+    <div class="section-kicker">
+      DISEASE RISK INTELLIGENCE
+    </div>
+
+    <h2>Monitoring Six Important Disease Categories</h2>
+
+    <p>
+      The system focuses on six disease categories and uses
+      relevant environmental and epidemiological indicators
+      to support disease-specific risk assessment.
+    </p>
+
+  </div>
+
+  <div class="disease-grid">
+
+    <div class="disease-card">
+      <div class="disease-icon">🦟</div>
+      <h3>Dengue</h3>
+      <p>
+        Assessment of relevant weather and environmental
+        conditions associated with mosquito breeding and
+        dengue risk.
+      </p>
+      <span class="disease-tag">Vector-Borne Disease</span>
+    </div>
+
+    <div class="disease-card">
+      <div class="disease-icon">🌿</div>
+      <h3>Malaria</h3>
+      <p>
+        Analysis of climate and environmental factors
+        relevant to mosquito activity and malaria risk.
+      </p>
+      <span class="disease-tag">Vector-Borne Disease</span>
+    </div>
+
+    <div class="disease-card">
+      <div class="disease-icon">🧬</div>
+      <h3>Chikungunya</h3>
+      <p>
+        Monitoring environmental conditions associated
+        with mosquito activity and chikungunya risk.
+      </p>
+      <span class="disease-tag">Vector-Borne Disease</span>
+    </div>
+
+    <div class="disease-card">
+      <div class="disease-icon">💧</div>
+      <h3>Cholera</h3>
+      <p>
+        Consideration of relevant water, sanitation,
+        environmental and epidemiological indicators.
+      </p>
+      <span class="disease-tag">Water-Borne Disease</span>
+    </div>
+
+    <div class="disease-card">
+      <div class="disease-icon">🌊</div>
+      <h3>Acute Diarrheal Diseases</h3>
+      <p>
+        Assessment of environmental and public health
+        factors associated with diarrheal disease risk.
+      </p>
+      <span class="disease-tag">Water and Sanitation Related</span>
+    </div>
+
+    <div class="disease-card">
+      <div class="disease-icon">🌡️</div>
+      <h3>Influenza</h3>
+      <p>
+        Analysis of relevant weather patterns and
+        epidemiological information related to influenza.
+      </p>
+      <span class="disease-tag">Respiratory Disease</span>
+    </div>
+
+  </div>
+
+</section>
+
+
+<!-- OBJECTIVES -->
+
+<section class="section objectives-section" id="objectives">
+
+  <div class="section-heading">
+
+    <div class="section-kicker">OUR OBJECTIVES</div>
+
+    <h2>Turning Environmental Data Into Health Awareness</h2>
+
+    <p>
+      A unified approach to collecting relevant data,
+      estimating disease-related risks and presenting
+      useful early warning information.
+    </p>
+
+  </div>
+
+  <div class="objective-grid">
+
+    <div class="objective-card">
+      <div class="objective-number">01 / DATA INTEGRATION</div>
+      <h3>Multi-Source Data Collection</h3>
+      <p>
+        Collect weather, air quality, location and available
+        epidemiological information from relevant data sources.
+      </p>
+    </div>
+
+    <div class="objective-card">
+      <div class="objective-number">02 / AI INTELLIGENCE</div>
+      <h3>Disease-Specific Risk Assessment</h3>
+      <p>
+        Use suitable machine learning models and relevant
+        input features to estimate disease-related risk levels.
+      </p>
+    </div>
+
+    <div class="objective-card">
+      <div class="objective-number">03 / EARLY AWARENESS</div>
+      <h3>Location-Based Early Warnings</h3>
+      <p>
+        Present location-specific risk estimates, contributing
+        factors and preventive awareness information through
+        an interactive dashboard.
+      </p>
+    </div>
+
+  </div>
+
+</section>
+
+
+<!-- HOW IT WORKS -->
+
+<section class="section" id="how-it-works">
+
+  <div class="section-heading">
+
+    <div class="section-kicker">SYSTEM WORKFLOW</div>
+
+    <h2>How HealthWarning AI Works</h2>
+
+    <p>
+      From selecting a location to generating disease-related
+      risk insights through an integrated data and ML workflow.
+    </p>
+
+  </div>
+
+  <div class="workflow-grid">
+
+    <div class="workflow-card">
+      <div class="workflow-step">01</div>
+      <h3>Location Selection</h3>
+      <p>
+        Select a city or location to identify the geographical
+        area for environmental data collection.
+      </p>
+    </div>
+
+    <div class="workflow-card">
+      <div class="workflow-step">02</div>
+      <h3>Data Collection</h3>
+      <p>
+        Retrieve relevant weather, air quality and available
+        epidemiological information.
+      </p>
+    </div>
+
+    <div class="workflow-card">
+      <div class="workflow-step">03</div>
+      <h3>AI Risk Prediction</h3>
+      <p>
+        Preprocess the required features and process them
+        through supported machine learning models.
+      </p>
+    </div>
+
+    <div class="workflow-card">
+      <div class="workflow-step">04</div>
+      <h3>Alerts & Visualization</h3>
+      <p>
+        Display supported risk classifications, contributing
+        factors and prediction history on the dashboard.
+      </p>
+    </div>
+
+  </div>
+
+</section>
+
+
+<!-- FEATURES -->
+
+<section class="section features-section" id="features">
+
+  <div class="features-layout">
+
+    <div class="features-intro">
+
+      <div class="section-kicker">PLATFORM CAPABILITIES</div>
+
+      <h2>Smarter Insights For Better Public Health Awareness</h2>
+
+      <p>
+        HealthWarning AI brings relevant environmental
+        information and machine learning-based risk assessment
+        together in one platform. Its dashboard is designed
+        to make location-specific insights easier to understand.
+      </p>
+
+      <a href="/register.html" class="btn btn-primary">
+        Get Started →
+      </a>
+
+    </div>
+
+    <div class="feature-list">
+
+      <div class="feature-item">
+        <div class="feature-symbol">📍</div>
+        <div>
+          <h3>Location-Based Analysis</h3>
+          <p>Choose a city or area for location-specific assessment.</p>
+        </div>
+      </div>
+
+      <div class="feature-item">
+        <div class="feature-symbol">🌦️</div>
+        <div>
+          <h3>Climate Monitoring</h3>
+          <p>Use relevant weather information for risk assessment.</p>
+        </div>
+      </div>
+
+      <div class="feature-item">
+        <div class="feature-symbol">🌫️</div>
+        <div>
+          <h3>Environmental Insights</h3>
+          <p>Include available environmental and air quality indicators.</p>
+        </div>
+      </div>
+
+      <div class="feature-item">
+        <div class="feature-symbol">🤖</div>
+        <div>
+          <h3>ML-Based Assessment</h3>
+          <p>Generate estimates using supported trained models.</p>
+        </div>
+      </div>
+
+      <div class="feature-item">
+        <div class="feature-symbol">🔔</div>
+        <div>
+          <h3>Early Warning Alerts</h3>
+          <p>Highlight elevated estimated risks when supported by the model.</p>
+        </div>
+      </div>
+
+      <div class="feature-item">
+        <div class="feature-symbol">📊</div>
+        <div>
+          <h3>Visual Dashboard</h3>
+          <p>Present insights, risk categories and available history.</p>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</section>
+
+
+<!-- CALL TO ACTION -->
+
+<section class="cta-section">
+
+  <div class="cta">
+
+    <h2>Be Aware. Stay Informed.</h2>
+
+    <p>
+      Explore an intelligent approach to climate-health
+      monitoring and disease risk awareness through
+      HealthWarning AI.
+    </p>
+
+    <a href="/register.html" class="btn">
+      Get Started With HealthWarning AI →
+    </a>
+
+  </div>
+
+</section>
+
+</main>
+
+
+<!-- DISCLAIMER -->
+
+<section class="disclaimer">
+
+  <strong>Important:</strong>
+  This platform is an academic public-health decision-support
+  project. Risk estimates do not confirm the presence of a disease
+  in a location and must not be treated as medical diagnosis.
+  Results depend on available data and supported prediction models.
+
+</section>
+
+
+<!-- FOOTER -->
+
+<footer class="footer">
+
+  <div>
+    <strong>HealthWarning AI</strong>
+    <span> · Climate-Health Intelligence</span>
+  </div>
+
+  <div class="footer-right">
+    Academic Project | Public Health Decision Support
+  </div>
+
+</footer>
+
+
+<!-- EXISTING AUTHENTICATION SCRIPT -->
+
+<script src="/js/api.js"></script>
+
+<script>
+
+if (
+  typeof AuthStorage !== "undefined" &&
+  AuthStorage.getToken()
+) {
+
+  const loginLink = document.getElementById("loginLink");
+
+  if (loginLink) {
+    loginLink.textContent = "Open Dashboard";
+    loginLink.href = "/dashboard.html";
+  }
+
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About Project — Integrated Disease Risk Prediction</title>
+  <link rel="stylesheet" href="/css/styles.css?v=9" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebarMount"></aside>
+
+    <div class="main-wrapper">
+      <header id="headerMount"></header>
+
+      <main style="display:flex;flex-direction:column;gap:18px;">
+        <section class="card">
+          <span class="badge badge-neutral" style="margin-bottom:10px;">Final-Year B.Tech Project</span>
+          <h1 class="card-title" style="font-size:1.35rem;margin-bottom:8px;">
+            Integrated Disease Risk Prediction and Early Warning System Using Climate, Environmental and Epidemiological Data
+          </h1>
+          <p style="color:#475569;font-size:0.92rem;">
+            An academic public-health decision-support web platform integrating live meteorological forecasts, air quality indices, and public epidemiological surveillance datasets to predict location-specific disease risk levels and generate early warnings.
+          </p>
+        </section>
+
+        <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;">
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:8px;">Problem Statement</h2>
+            <p style="font-size:0.88rem;color:#475569;">
+              Climate-sensitive diseases such as Dengue, Malaria, Influenza, Asthma/COPD exacerbations, and Heat-related illnesses fluctuate rapidly with temperature, humidity, rainfall, and air pollution. Fragmented weather portals and delayed epidemiological reports make proactive risk assessment difficult for communities and public health planners.
+            </p>
+          </div>
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:8px;">Existing vs. Proposed System</h2>
+            <p style="font-size:0.88rem;color:#475569;margin-bottom:8px;">
+              <strong>Existing System:</strong> Weather forecasts, air quality monitors, and disease surveillance reports live in separate silos without unified risk classification or automated early-warning histories.
+            </p>
+            <p style="font-size:0.88rem;color:#475569;">
+              <strong>Proposed System:</strong> A unified FastAPI + Scikit-learn web application that ingests live Open-Meteo Weather/Air Quality APIs, geocodes via OpenStreetMap Nominatim, checks local HMIS CSV data, predicts risk via trained ML models, and records alerts &amp; history in SQLite.
+            </p>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title" style="margin-bottom:12px;">System Workflow Architecture</h2>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;background:#F6F9FE;border-radius:14px;border:1px solid #E3ECF7;font-size:0.9rem;font-weight:600;text-align:center;">
+            <div class="badge badge-neutral" style="padding:8px 18px;">Climate Data + Environmental Data + Epidemiological Data</div>
+            <div>↓</div>
+            <div class="pill-btn">Data Collection (Open-Meteo Weather &amp; Air Quality + Nominatim + Public/HMIS Datasets)</div>
+            <div>↓</div>
+            <div class="pill-btn">Data Preprocessing (Cleaning, Median Imputation, Standard Scaling)</div>
+            <div>↓</div>
+            <div class="pill-btn">Feature Extraction (Disease-Specific Climate &amp; Pollutant Indicators)</div>
+            <div>↓</div>
+            <div class="pill-btn">Machine Learning Model (Logistic Regression, Decision Tree, Random Forest, Gradient Boosting)</div>
+            <div>↓</div>
+            <div class="pill-btn">Disease Risk Classification (Low / Medium / High)</div>
+            <div>↓</div>
+            <div class="pill-btn">Early Warning Generation &amp; SQLite Persistence</div>
+            <div>↓</div>
+            <div class="badge badge-low" style="padding:8px 18px;">User Dashboard &amp; Preventive Advisories</div>
+          </div>
+        </section>
+
+        <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;">
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:10px;">Objectives &amp; Technologies Used</h2>
+            <ul style="padding-left:18px;font-size:0.87rem;color:#475569;display:flex;flex-direction:column;gap:6px;">
+              <li><strong>Frontend:</strong> HTML5, CSS3, Vanilla JavaScript, Chart.js</li>
+              <li><strong>Backend:</strong> Python, FastAPI, REST APIs, Pydantic, JWT/bcrypt auth</li>
+              <li><strong>Machine Learning:</strong> Scikit-learn, Pandas, NumPy, Joblib</li>
+              <li><strong>Database:</strong> SQLite with SQLAlchemy ORM</li>
+              <li><strong>External APIs:</strong> Open-Meteo Weather, Open-Meteo Air Quality, Nominatim OpenStreetMap</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:10px;">Public Datasets &amp; ML Methodology</h2>
+            <ul style="padding-left:18px;font-size:0.87rem;color:#475569;display:flex;flex-direction:column;gap:6px;">
+              <li><strong>Dengue:</strong> DengAI (NOAA/CDC San Juan &amp; Iquitos weekly records)</li>
+              <li><strong>Malaria, Chikungunya, Cholera &amp; Acute Diarrheal Diseases:</strong> EpiClim All-India Weekly District Dataset (Zenodo 14580510)</li>
+              <li><strong>Influenza:</strong> CDC FluView ILINet (CMU Delphi) + Open-Meteo Archive</li>
+              <li><strong>Respiratory Infections:</strong> CDC NSSP Respiratory ED Visits (data.cdc.gov) + Open-Meteo Archive</li>
+              <li><strong>Asthma/COPD:</strong> NYC DOHMH Air Quality &amp; Health Impacts (Socrata CSV)</li>
+              <li><strong>Heat Illness:</strong> NYC DOHMH Heat Syndrome ED Surveillance + Open-Meteo Archive</li>
+              <li><strong>HMIS Integration:</strong> Optional local Data.gov.in HMIS CSV matching in <code>datasets/hmis/</code></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title" style="margin-bottom:10px;">Live Trained Model Comparison &amp; Limitations</h2>
+          <div id="aboutMetricsBox" class="table-wrap" style="margin-bottom:16px;">
+            <div class="empty-state">Loading trained model metrics...</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;">
+            <div class="disease-card">
+              <strong style="color:#2E9D75;">Advantages</strong>
+              <ul style="padding-left:18px;font-size:0.84rem;color:#475569;">
+                <li>Zero paid API keys required; uses open scientific APIs.</li>
+                <li>Transparent model explanations and feature weights.</li>
+                <li>Persistent SQLite audit trail of predictions and alerts.</li>
+              </ul>
+            </div>
+            <div class="disease-card">
+              <strong style="color:#D9534F;">Limitations</strong>
+              <ul style="padding-left:18px;font-size:0.84rem;color:#475569;">
+                <li>Environmental suitability does not confirm clinical disease outbreaks.</li>
+                <li>Real-time local hospital case feeds are unavailable unless local HMIS CSVs are supplied.</li>
+                <li>Cross-region generalization varies when models are trained on specific regional cohorts.</li>
+              </ul>
+            </div>
+            <div class="disease-card">
+              <strong style="color:#2165A5;">Future Scope</strong>
+              <ul style="padding-left:18px;font-size:0.84rem;color:#475569;">
+                <li>Automated live Data.gov.in / IDSP district surveillance ingestion.</li>
+                <li>Spatial heatmaps using GeoJSON ward-level boundaries.</li>
+                <li>Multi-week lagged time-series forecasting (LSTM / Prophet).</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/about.js"></script>
+</body>
+</html>

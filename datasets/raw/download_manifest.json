@@ -1,0 +1,11 @@
+{
+  "Dengue": true,
+  "Malaria": true,
+  "Chikungunya": true,
+  "Cholera": true,
+  "Acute Diarrheal Diseases": true,
+  "Influenza": true,
+  "Respiratory Infections": true,
+  "Asthma/COPD risk": false,
+  "Heat-related illness": true
+}

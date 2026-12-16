@@ -1,0 +1,623 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HealthWarning AI - Login</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<style>
+:root {
+    --bg: #061b20;
+    --green: #123e3c;
+    --lime: #c8e68a;
+    --white: #ffffff;
+    --muted: #a8bfba;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+    font-family: 'Inter', sans-serif;
+    background:
+        radial-gradient(circle at 15% 20%, #174d49, transparent 35%),
+        radial-gradient(circle at 85% 85%, #103d3b, transparent 35%),
+        var(--bg);
+    color: var(--white);
+}
+
+.page {
+    width: 100%;
+    max-width: 1200px;
+    min-height: 690px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+    border-radius: 28px;
+    border: 1px solid rgba(255,255,255,.14);
+    background: rgba(255,255,255,.045);
+    box-shadow: 0 30px 90px rgba(0,0,0,.4);
+    backdrop-filter: blur(20px);
+}
+
+/* LEFT ANIMATION SIDE */
+
+.left-panel {
+    position: relative;
+    min-height: 690px;
+    overflow: hidden;
+    background: linear-gradient(145deg, #103e3b, #08272b);
+}
+
+.logo {
+    position: absolute;
+    top: 35px;
+    left: 38px;
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    z-index: 5;
+}
+
+.logo span {
+    color: var(--lime);
+}
+
+.animation-area {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.glow {
+    position: absolute;
+    width: 340px;
+    height: 340px;
+    border-radius: 50%;
+    background: rgba(91, 203, 164, .13);
+    filter: blur(65px);
+}
+
+.orbit {
+    position: absolute;
+    width: 430px;
+    height: 430px;
+    border: 1px solid rgba(200,230,138,.19);
+    border-radius: 50%;
+    animation: rotate 25s linear infinite;
+}
+
+.orbit::before {
+    content: "";
+    position: absolute;
+    top: 60px;
+    left: 65px;
+    width: 12px;
+    height: 12px;
+    background: var(--lime);
+    border-radius: 50%;
+    box-shadow: 0 0 22px var(--lime);
+}
+
+.orbit-two {
+    width: 330px;
+    height: 330px;
+    border-style: dashed;
+    animation-direction: reverse;
+}
+
+.orbit-three {
+    width: 510px;
+    height: 510px;
+    border-color: rgba(255,255,255,.08);
+}
+
+/* MAIN MEDICAL CARD */
+
+.medical-card {
+    position: relative;
+    z-index: 2;
+    width: 235px;
+    height: 300px;
+    padding: 22px;
+    border-radius: 27px;
+    background: linear-gradient(145deg, #e9f7e9, #a8d8c4);
+    box-shadow: 0 25px 65px rgba(0,0,0,.35);
+    transform: rotate(-7deg);
+    animation: cardFloat 5s ease-in-out infinite;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #24594c;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.card-symbol {
+    font-size: 20px;
+}
+
+.cross {
+    width: 100px;
+    height: 100px;
+    margin: 34px auto 25px;
+    border-radius: 28px;
+    background: linear-gradient(145deg, #164c43, #28745e);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 68px;
+    font-weight: 400;
+    box-shadow: 0 12px 25px rgba(15,70,55,.25);
+}
+
+.heartbeat {
+    width: 100%;
+    height: 45px;
+    margin-top: 15px;
+}
+
+.heartbeat svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.heartbeat path {
+    fill: none;
+    stroke: #26785f;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 180;
+    animation: heartbeat 2.5s linear infinite;
+}
+
+/* FLOATING ICONS */
+
+.float-icon {
+    position: absolute;
+    z-index: 4;
+    width: 72px;
+    height: 72px;
+    border-radius: 22px;
+    display: grid;
+    place-items: center;
+    font-size: 34px;
+    background: rgba(255,255,255,.11);
+    border: 1px solid rgba(255,255,255,.2);
+    box-shadow: 0 15px 35px rgba(0,0,0,.2);
+    backdrop-filter: blur(15px);
+    animation: float 4s ease-in-out infinite;
+}
+
+.cloud {
+    top: 20%;
+    right: 13%;
+}
+
+.location {
+    bottom: 20%;
+    left: 12%;
+    animation-delay: 1s;
+}
+
+.dna {
+    bottom: 18%;
+    right: 12%;
+    animation-delay: 2s;
+}
+
+.heart {
+    top: 23%;
+    left: 12%;
+    animation-delay: .5s;
+}
+
+/* RIGHT LOGIN SIDE */
+
+.right-panel {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 55px;
+    background: rgba(255,255,255,.025);
+}
+
+.login-container {
+    width: 100%;
+    max-width: 390px;
+}
+
+.login-container h1 {
+    font-size: 35px;
+    font-weight: 800;
+    letter-spacing: -1.3px;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+    margin-bottom: 34px;
+}
+
+#authBanner {
+    display: none;
+    padding: 12px;
+    margin-bottom: 18px;
+    border-radius: 10px;
+    font-size: 12px;
+    color: white;
+    background: rgba(255,255,255,.1);
+}
+
+.input-group {
+    margin-bottom: 21px;
+}
+
+.input-group label {
+    display: block;
+    margin-bottom: 10px;
+    color: #dce9e5;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.input-group input {
+    width: 100%;
+    height: 53px;
+    padding: 0 16px;
+    border-radius: 11px;
+    outline: none;
+    border: 1px solid rgba(255,255,255,.16);
+    background: rgba(255,255,255,.065);
+    color: white;
+    font-family: inherit;
+    font-size: 13px;
+    transition: .3s;
+}
+
+.input-group input::placeholder {
+    color: #829a96;
+}
+
+.input-group input:focus {
+    border-color: var(--lime);
+    box-shadow: 0 0 0 3px rgba(200,230,138,.1);
+}
+
+.login-btn {
+    width: 100%;
+    height: 53px;
+    margin-top: 5px;
+    border: none;
+    border-radius: 11px;
+    background: var(--lime);
+    color: #17382e;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: .3s;
+}
+
+.login-btn:hover {
+    background: #dcf5a7;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(200,230,138,.16);
+}
+
+.divider {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 26px 0;
+    color: #91aaa4;
+    font-size: 11px;
+}
+
+.divider::before,
+.divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(255,255,255,.15);
+}
+
+#googleBtnContainer {
+    display: flex;
+    justify-content: center;
+    min-height: 42px;
+    overflow: hidden;
+}
+
+.register-text {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 28px;
+}
+
+.register-text a,
+.back-home {
+    color: var(--lime);
+    text-decoration: none;
+    font-weight: 700;
+}
+
+.back-home {
+    display: block;
+    text-align: center;
+    margin-top: 22px;
+    font-size: 12px;
+}
+
+.register-text a:hover,
+.back-home:hover {
+    text-decoration: underline;
+}
+
+.copyright {
+    text-align: center;
+    margin-top: 35px;
+    color: #78918d;
+    font-size: 10px;
+}
+
+/* ANIMATIONS */
+
+@keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-17px); }
+}
+
+@keyframes cardFloat {
+    0%, 100% { transform: translateY(0) rotate(-7deg); }
+    50% { transform: translateY(-13px) rotate(-4deg); }
+}
+
+@keyframes rotate {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes heartbeat {
+    from { stroke-dashoffset: 180; }
+    to { stroke-dashoffset: 0; }
+}
+
+/* RESPONSIVE */
+
+@media(max-width: 850px) {
+    body {
+        padding: 15px;
+    }
+
+    .page {
+        max-width: 520px;
+        grid-template-columns: 1fr;
+    }
+
+    .left-panel {
+        min-height: 390px;
+    }
+
+    .logo {
+        top: 24px;
+        left: 25px;
+    }
+
+    .orbit {
+        width: 300px;
+        height: 300px;
+    }
+
+    .orbit-two {
+        width: 230px;
+        height: 230px;
+    }
+
+    .orbit-three {
+        width: 360px;
+        height: 360px;
+    }
+
+    .medical-card {
+        transform: scale(.8) rotate(-7deg);
+    }
+
+    .cloud {
+        top: 20%;
+        right: 9%;
+    }
+
+    .heart {
+        top: 20%;
+        left: 9%;
+    }
+
+    .location {
+        bottom: 12%;
+        left: 9%;
+    }
+
+    .dna {
+        bottom: 12%;
+        right: 9%;
+    }
+
+    .right-panel {
+        padding: 45px 28px;
+    }
+}
+
+@media(max-width: 420px) {
+    .left-panel {
+        min-height: 340px;
+    }
+
+    .medical-card {
+        transform: scale(.7) rotate(-7deg);
+    }
+
+    .float-icon {
+        width: 55px;
+        height: 55px;
+        font-size: 25px;
+    }
+
+    .right-panel {
+        padding: 35px 22px;
+    }
+
+    .login-container h1 {
+        font-size: 30px;
+    }
+}
+
+@media(prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="page">
+
+    <!-- LEFT SIDE: LOGO + ANIMATIONS ONLY -->
+    <section class="left-panel">
+
+        <div class="logo">
+            HealthWarning<span> AI</span>
+        </div>
+
+        <div class="animation-area">
+
+            <div class="glow"></div>
+
+            <div class="orbit"></div>
+            <div class="orbit orbit-two"></div>
+            <div class="orbit orbit-three"></div>
+
+            <div class="medical-card">
+
+                <div class="card-header">
+                    <span>HEALTH MONITOR</span>
+                    <span class="card-symbol">✚</span>
+                </div>
+
+                <div class="cross">+</div>
+
+                <div class="heartbeat">
+                    <svg viewBox="0 0 220 45">
+                        <path d="M0 23 H45 L60 23 L73 5 L88 39 L103 15 L115 23 H220"/>
+                    </svg>
+                </div>
+
+            </div>
+
+            <div class="float-icon cloud">☁️</div>
+            <div class="float-icon heart">♡</div>
+            <div class="float-icon location">📍</div>
+            <div class="float-icon dna">🧬</div>
+
+        </div>
+
+    </section>
+
+
+    <!-- RIGHT SIDE: COMPLETE LOGIN FORM -->
+    <section class="right-panel">
+
+        <div class="login-container">
+
+            <h1>Welcome Back</h1>
+
+            <p class="subtitle">
+                Sign in to continue to your account.
+            </p>
+
+            <div id="authBanner"></div>
+
+            <form id="loginForm">
+
+                <div class="input-group">
+                    <label for="email">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        placeholder="Enter your email"
+                        required
+                    >
+                </div>
+
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        placeholder="Enter your password"
+                        required
+                    >
+                </div>
+
+                <button
+                    type="submit"
+                    class="login-btn"
+                    id="loginSubmitBtn"
+                >
+                    Sign In
+                </button>
+
+            </form>
+
+            <div class="divider">OR CONTINUE WITH</div>
+
+            <div id="googleBtnContainer"></div>
+
+            <p class="register-text">
+                Don't have an account?
+                <a href="/register.html">Create Account</a>
+            </p>
+
+            <a href="/index.html" class="back-home">
+                ← Back to Home
+            </a>
+
+            <div class="copyright">
+                © 2026 HealthWarning AI. All rights reserved.
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+<script src="/js/api.js?v=12"></script>
+<script src="/js/auth.js?v=12"></script>
+
+</body>
+</html>

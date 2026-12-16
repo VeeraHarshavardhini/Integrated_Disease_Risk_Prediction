@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prediction History — Integrated Disease Risk Prediction</title>
+  <link rel="stylesheet" href="/css/styles.css?v=9" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebarMount"></aside>
+
+    <div class="main-wrapper">
+      <header id="headerMount"></header>
+
+      <main style="display:flex;flex-direction:column;gap:18px;">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h1 class="card-title">Prediction History</h1>
+              <p class="card-subtitle">View, filter, and inspect all Present &amp; Future disease risk checks saved in SQLite</p>
+            </div>
+            <a href="/prediction.html" class="btn btn-primary">New Prediction</a>
+          </div>
+
+          <div id="histBanner" class="status-banner"></div>
+
+          <div class="form-grid" style="align-items:end;">
+            <div class="form-group">
+              <label class="form-label" for="histSearch">Search</label>
+              <input id="histSearch" type="text" class="form-control" placeholder="Search city or disease..." />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="histDisease">Disease</label>
+              <select id="histDisease" class="form-control">
+                <option value="">All Diseases</option>
+                <option value="Dengue">Dengue</option>
+                <option value="Malaria">Malaria</option>
+                <option value="Chikungunya">Chikungunya</option>
+                <option value="Cholera">Cholera</option>
+                <option value="Acute Diarrheal Diseases">Acute Diarrheal Diseases</option>
+                <option value="Influenza">Influenza</option>
+                <option value="Respiratory Infections">Respiratory Infections</option>
+                <option value="Asthma/COPD risk">Asthma/COPD risk</option>
+                <option value="Heat-related illness">Heat-related illness</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="histLocation">Location</label>
+              <select id="histLocation" class="form-control">
+                <option value="">All Locations</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="histRisk">Risk Level</label>
+              <select id="histRisk" class="form-control">
+                <option value="">All Risk Levels</option>
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="histDate">From Date</label>
+              <input id="histDate" type="date" class="form-control" />
+            </div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:10px;">
+            <button id="applyHistBtn" type="button" class="btn btn-primary">Filter History</button>
+            <button id="resetHistBtn" type="button" class="btn btn-outline">Reset</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th>
+                  <th>Location</th>
+                  <th>Disease</th>
+                  <th>Risk Level</th>
+                  <th>Input Summary</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody">
+                <tr><td colspan="6"><div class="empty-state">Loading prediction history...</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Prediction Detail Modal -->
+  <div id="histModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="card-header">
+        <h2 id="modalHistTitle" class="card-title">Prediction Details</h2>
+        <button id="closeHistModal" type="button" class="pill-btn">Close</button>
+      </div>
+      <div id="modalHistBody" style="display:flex;flex-direction:column;gap:12px;font-size:0.9rem;"></div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/history.js"></script>
+</body>
+</html>

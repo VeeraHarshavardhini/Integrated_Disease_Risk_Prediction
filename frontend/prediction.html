@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Disease Risk Prediction — Integrated Disease Risk Prediction</title>
+  <link rel="stylesheet" href="/css/styles.css?v=9" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="sidebarMount"></aside>
+
+    <div class="main-wrapper">
+      <header id="headerMount"></header>
+
+      <main style="display:flex;flex-direction:column;gap:18px;">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h1 class="card-title"><span class="live-dot"></span>Disease Risk Prediction</h1>
+              <p class="card-subtitle">Step 1: Pick any City/Area → Step 2: Pick Disease → Step 3: Pick Today or Future → Step 4: Run Prediction</p>
+            </div>
+            <span class="badge badge-neutral">ML Decision Support</span>
+          </div>
+
+          <div id="predBanner" class="status-banner"></div>
+
+          <form id="predictionForm" class="form-grid" style="align-items:end;">
+            <div class="form-group">
+              <label class="form-label" for="predLocation">Location</label>
+              <select id="predLocation" class="form-control" required></select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="predDisease">Disease / Condition</label>
+              <select id="predDisease" class="form-control" required>
+                <option value="Dengue">Dengue</option>
+                <option value="Malaria">Malaria</option>
+                <option value="Chikungunya">Chikungunya</option>
+                <option value="Cholera">Cholera</option>
+                <option value="Acute Diarrheal Diseases">Acute Diarrheal Diseases</option>
+                <option value="Influenza">Influenza</option>
+                <option value="Respiratory Infections">Respiratory Infections</option>
+                <option value="Asthma/COPD risk">Asthma/COPD risk</option>
+                <option value="Heat-related illness">Heat-related illness</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="predPeriod">Prediction Period</label>
+              <select id="predPeriod" class="form-control" required>
+                <option value="current">Current Conditions</option>
+                <option value="24h_forecast">Next 24 Hours Forecast</option>
+                <option value="7d_outlook">7-Day Outlook</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <button id="runPredBtn" type="submit" class="btn btn-primary" style="width:100%;">
+                Run Prediction
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Result Card (Simple, Easy-to-Read for Everyone) -->
+        <section id="predResultCard" class="card" style="display:none;">
+          <div class="card-header">
+            <div>
+              <h2 id="resTitle" class="card-title">Risk Result</h2>
+              <div id="resMeta" class="card-subtitle">--</div>
+            </div>
+            <span id="resBadge" class="badge badge-neutral" style="font-size:0.9rem;padding:6px 16px;">--</span>
+          </div>
+
+          <!-- Simple 1-line "What this means" -->
+          <div id="resSimpleSummaryBox" class="disease-card" style="margin-bottom:16px;">
+            <strong style="color:#2165A5;">What This Means</strong>
+            <p id="resExplanation" style="font-size:0.96rem;font-weight:500;color:#263445;"></p>
+          </div>
+
+          <!-- Simple Weather & Air Conditions Checked (4 plain tiles) -->
+          <div style="margin-bottom:16px;">
+            <div style="font-size:0.86rem;font-weight:700;color:#2165A5;margin-bottom:8px;">Current Weather &amp; Air Checked</div>
+            <div class="weather-metrics-grid">
+              <div class="mini-metric">
+                <div>
+                  <div class="mini-metric-label">Temperature</div>
+                  <div id="resCondTemp" class="mini-metric-val">--</div>
+                </div>
+              </div>
+              <div class="mini-metric">
+                <div>
+                  <div class="mini-metric-label">Humidity</div>
+                  <div id="resCondHum" class="mini-metric-val">--</div>
+                </div>
+              </div>
+              <div class="mini-metric">
+                <div>
+                  <div class="mini-metric-label">Rainfall</div>
+                  <div id="resCondRain" class="mini-metric-val">--</div>
+                </div>
+              </div>
+              <div class="mini-metric">
+                <div>
+                  <div class="mini-metric-label">Air Quality (AQI)</div>
+                  <div id="resCondAqi" class="mini-metric-val">--</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Simple Actionable Advice -->
+          <div class="disease-card" style="margin-bottom:14px;background:#F4FBF8;border-color:#CBECE0;">
+            <strong style="color:#2E9D75;font-size:0.95rem;">What You Should Do (Safety Steps)</strong>
+            <ul id="resRecommendations" style="padding-left:18px;font-size:0.92rem;color:#263445;display:flex;flex-direction:column;gap:8px;margin-top:4px;"></ul>
+          </div>
+
+          <!-- Collapsible Technical / ML Details (hidden by default for clean UX) -->
+          <details style="margin-top:8px;background:#F6F9FE;border:1px solid #E3ECF7;border-radius:12px;padding:10px 14px;">
+            <summary style="cursor:pointer;font-size:0.84rem;font-weight:600;color:#2165A5;">
+              Technical &amp; ML Model Details (Optional)
+            </summary>
+            <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px;font-size:0.84rem;color:#475569;">
+              <div><strong>Location:</strong> <span id="resLocation">--</span> | <strong>Disease:</strong> <span id="resDisease">--</span></div>
+              <div><strong>Model:</strong> <span id="resModel">--</span> | <strong>Confidence:</strong> <span id="resConfidence">--</span></div>
+              <div>
+                <strong>Top Model Inputs:</strong>
+                <ul id="resFactors" style="padding-left:18px;margin-top:4px;"></ul>
+              </div>
+              <div id="resLimitationsBox" class="status-banner visible info" style="margin-bottom:0;"></div>
+            </div>
+          </details>
+        </section>
+
+        <!-- Trained Model Availability & Evaluation Metrics (Collapsible) -->
+        <section class="card">
+          <details>
+            <summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;">
+              <div>
+                <h2 class="card-title">Model Performance &amp; Accuracy Summary</h2>
+                <p class="card-subtitle">Click to view trained Scikit-learn model metrics (for project evaluation)</p>
+              </div>
+              <span class="pill-btn">Show / Hide</span>
+            </summary>
+            <div id="modelsStatusContainer" class="table-wrap" style="margin-top:14px;">
+              <div class="empty-state">Checking trained models...</div>
+            </div>
+          </details>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js?v=7"></script>
+  <script src="/js/layout.js?v=7"></script>
+  <script src="/js/prediction.js?v=7"></script>
+</body>
+</html>

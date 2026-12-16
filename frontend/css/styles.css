@@ -1,0 +1,97 @@
+/* ===== Dashboard theme matching the login page: paste at bottom of style.css ===== */
+:root {
+  color-scheme: dark;
+  --bg-page: #061B20;
+  --bg-card: #0C2B2E;
+  --bg-subtle: #123638;
+  --bg-light-blue: #1A4744;
+  --primary: #C8E68A;
+  --primary-dark: #DCF5A7;
+  --green: #6FD3A8;
+  --green-bg: #12403A;
+  --amber-bg: #3D3418;
+  --red: #FF8B85;
+  --red-bg: #43242A;
+  --text-main: #FFFFFF;
+  --text-muted: #A8BFBA;
+  --border-soft: rgba(255,255,255,.14);
+  --shadow-card: 0 14px 36px rgba(0,0,0,.28);
+}
+
+body, .auth-page, .landing-page {
+  background: radial-gradient(circle at 15% 20%, #174D49, transparent 35%),
+              radial-gradient(circle at 85% 85%, #103D3B, transparent 35%),
+              #061B20;
+  background-attachment: fixed;
+}
+.card, .sidebar, .top-header, .auth-card, .modal-box, .search-dropdown {
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+}
+.form-control:focus, .search-input:focus { background: var(--bg-subtle); }
+.pill-btn, .btn-outline, .btn-danger-outline, .google-setup-btn, .google-setup-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-main);
+  border-color: var(--border-soft);
+}
+.btn-danger-outline { color: var(--red); }
+
+/* Dark text on lime and light fills */
+.btn-primary, .profile-avatar, .sidebar-brand-icon { background: var(--primary); color: #17382E; }
+.btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+.btn-green, .btn-green:hover:not(:disabled), .notif-badge { color: #0B2A22; }
+
+.badge-medium, .badge-moderate, .aqi-tier-chip.active-medium { color: #F7CE72; }
+.alert-item.sev-Low { background: var(--green-bg); border-color: #2E6B5C; }
+.alert-item.sev-Medium { background: var(--amber-bg); border-color: #7A642B; }
+.alert-item.sev-High { background: var(--red-bg); border-color: #8A4448; }
+.aqi-tier-chip.active-low { border-color: #2E6B5C; }
+.aqi-tier-chip.active-high { border-color: #8A4448; }
+.status-banner.info { border-color: var(--border-soft); }
+
+/* ===== Exact login page touches ===== */
+body { font-family: 'Inter', sans-serif; }
+
+.card, .sidebar, .top-header, .auth-card {
+  background: rgba(255,255,255,.045);
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 28px;
+  box-shadow: 0 30px 90px rgba(0,0,0,.4);
+  backdrop-filter: blur(20px);
+}
+
+.form-control, .search-input, .location-select-wrap {
+  background: rgba(255,255,255,.065);
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 11px;
+  transition: .3s;
+}
+.form-control:focus, .search-input:focus {
+  background: rgba(255,255,255,.065);
+  border-color: #C8E68A;
+  box-shadow: 0 0 0 3px rgba(200,230,138,.1);
+}
+.location-select option, select.form-control option { background: #0C2B2E; color: #fff; }
+
+.btn { border-radius: 11px; font-weight: 800; transition: .3s; }
+.btn:hover:not(:disabled) { transform: translateY(-2px); }
+.btn-primary:hover:not(:disabled) { box-shadow: 0 10px 25px rgba(200,230,138,.16); }
+
+/* Floating icons and glow, like the left panel */
+.loc-circle, .disease-icon-box { animation: loginFloat 4s ease-in-out infinite; }
+.disease-card:nth-child(even) .disease-icon-box { animation-delay: 1s; }
+.disease-icon-box, .loc-circle {
+  background: rgba(255,255,255,.11);
+  border: 1px solid rgba(255,255,255,.2);
+  color: #C8E68A;
+}
+.sidebar-brand-text { color: #fff; font-size: 1rem; font-weight: 800; }
+.card-title { color: #fff; font-weight: 800; }
+@keyframes loginFloat { 50% { transform: translateY(-7px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .loc-circle, .disease-icon-box { animation: none; }
+  .btn, .form-control, .search-input { transition: none; }
+}
+.top-header { position: relative; z-index: 50; }
+@media (max-width: 860px) { .sidebar { background: #0C2B2E; } }
