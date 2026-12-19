@@ -10,6 +10,7 @@
   const predPeriod = document.getElementById("predPeriod");
   const banner = document.getElementById("predBanner");
   const resultCard = document.getElementById("predResultCard");
+  const emptyCard = document.getElementById("predEmpty");
 
   function setBanner(msg, type = "info") {
     if (!msg) {
@@ -51,6 +52,15 @@
                 <td><strong>${escapeHtml(disease)}</strong></td>
                 <td><span class="badge badge-medium">Not Trained</span></td>
                 <td colspan="5" style="color:#64748B;">Run <code>python -m backend.ml.download_datasets</code> and <code>python -m backend.ml.train_model</code></td>
+              </tr>`;
+          }
+          if (info.is_advisory || !info.metrics) {
+            return `
+              <tr>
+                <td><strong>${escapeHtml(disease)}</strong></td>
+                <td><span class="badge badge-low">Active (Advisory)</span></td>
+                <td>${escapeHtml(info.selected_algorithm || "Surveillance Rules")}</td>
+                <td colspan="4" style="color:#64748B;">${escapeHtml(info.limitations || "Rule & HMIS surveillance assessment.")}</td>
               </tr>`;
           }
           const m = info.metrics;
@@ -124,6 +134,7 @@
       renderResult(res);
     } catch (err) {
       resultCard.style.display = "none";
+      emptyCard.style.display = "";
       setBanner(err.message, "error");
     } finally {
       btn.disabled = false;
@@ -131,15 +142,30 @@
     }
   });
 
+  const RISK_ICONS = {
+    low: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2E9D75" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>`,
+    medium: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E2A12B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>`,
+    high: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#D9534F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 8v5M12 16h.01"/></svg>`,
+  };
+
   function renderResult(res) {
+    emptyCard.style.display = "none";
     resultCard.style.display = "block";
+    resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    const level = String(res.risk_level || "").toLowerCase();
+    const levelKey = ["low", "medium", "high"].includes(level) ? level : "";
+
     const shortLoc = String(res.location_name || "").split(",")[0];
     document.getElementById("resTitle").textContent = `${res.disease_name} — ${shortLoc}`;
     document.getElementById("resMeta").textContent = `Checked ${formatDateTime(res.created_at)}`;
 
-    const badge = document.getElementById("resBadge");
-    badge.textContent = `${res.risk_level} Risk`;
-    badge.className = `badge ${riskBadgeClass(res.risk_level)}`;
+    document.getElementById("resHero").className = `res-hero ${levelKey}`;
+    document.getElementById("resIcon").innerHTML = RISK_ICONS[levelKey] || RISK_ICONS.medium;
+    document.getElementById("resBadge").textContent = `${res.risk_level} Risk`;
+    document.getElementById("resConfBrief").textContent =
+      res.confidence_score !== null && res.confidence_score !== undefined
+        ? `Model confidence ${(res.confidence_score * 100).toFixed(0)}%`
+        : "";
 
     document.getElementById("resExplanation").textContent = res.explanation;
 

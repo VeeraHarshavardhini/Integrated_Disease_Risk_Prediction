@@ -15,6 +15,11 @@ DISEASE_KEYWORDS: Dict[str, List[str]] = {
     "Acute Diarrheal Diseases": ["diarrh", "diarrhoea", "diarrhea", "gastro"],
     "Influenza": ["influenza", "ili"],
     "Respiratory Infections": ["ari", "acute respiratory", "respiratory infection", "pneumonia"],
+    "COVID-19": ["covid", "sars-cov-2", "coronavirus"],
+    "RSV": ["rsv", "respiratory syncytial"],
+    "HMPV": ["hmpv", "metapneumovirus", "respiratory"],
+    "Nipah": ["nipah", "encephalitis", "aes"],
+    "Mpox": ["mpox", "monkeypox", "pox"],
     "Asthma/COPD risk": ["asthma", "copd", "respiratory"],
     "Heat-related illness": ["heat", "sunstroke", "heatstroke"],
 }
@@ -71,7 +76,7 @@ def lookup_epidemiological_context(
         if df.empty:
             continue
 
-        text_cols = [c for c in df.columns if df[c].dtype == object]
+        text_cols = df.select_dtypes(include=["object", "string"]).columns.tolist()
         if not text_cols:
             continue
 

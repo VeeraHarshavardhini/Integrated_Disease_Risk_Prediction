@@ -1,10 +1,22 @@
 """Open-Meteo Air Quality API client and EPA AQI categorization."""
 
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+import time
+from typing import Any, Dict, List, Optional, Tuple
 import httpx
 
 OPEN_METEO_AIR_QUALITY_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
+_AQ_CACHE: Dict[Tuple[float, float, int], Tuple[float, Dict[str, Any]]] = {}
+_AQ_CACHE_TTL = 180.0
+_HTTP_CLIENT: Optional[httpx.AsyncClient] = None
+
+
+def _get_client() -> httpx.AsyncClient:
+    """Reuse a persistent AsyncClient for connection pooling and faster TLS."""
+    global _HTTP_CLIENT
+    if _HTTP_CLIENT is None or _HTTP_CLIENT.is_closed:
+        _HTTP_CLIENT = httpx.AsyncClient(timeout=12.0)
+    return _HTTP_CLIENT
 
 
 class AirQualityServiceError(Exception):
@@ -34,8 +46,14 @@ async def fetch_air_quality(
     longitude: float,
     forecast_days: int = 5,
 ) -> Dict[str, Any]:
-    """Fetch live air quality metrics and hourly trends from Open-Meteo."""
+    """Fetch live air quality metrics and hourly trends from Open-Meteo (with short TTL cache)."""
     days = max(1, min(int(forecast_days), 5))
+    cache_key = (round(float(latitude), 3), round(float(longitude), 3), days)
+    now = time.monotonic()
+    cached = _AQ_CACHE.get(cache_key)
+    if cached and cached[0] > now:
+        return cached[1]
+
     params = {
         "latitude": latitude,
         "longitude": longitude,
@@ -62,10 +80,10 @@ async def fetch_air_quality(
     }
 
     try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            response = await client.get(OPEN_METEO_AIR_QUALITY_URL, params=params)
-            response.raise_for_status()
-            raw = response.json()
+        client = _get_client()
+        response = await client.get(OPEN_METEO_AIR_QUALITY_URL, params=params)
+        response.raise_for_status()
+        raw = response.json()
     except httpx.HTTPError as exc:
         raise AirQualityServiceError(f"Open-Meteo Air Quality API request failed: {exc}") from exc
     except ValueError as exc:
@@ -85,7 +103,7 @@ async def fetch_air_quality(
         "sulphur_dioxide": current_raw.get("sulphur_dioxide"),
     }
 
-    return {
+    result = {
         "source": "Open-Meteo Air Quality API",
         "latitude": raw.get("latitude", latitude),
         "longitude": raw.get("longitude", longitude),
@@ -110,6 +128,8 @@ async def fetch_air_quality(
             "ozone": hourly_raw.get("ozone", []),
         },
     }
+    _AQ_CACHE[cache_key] = (time.monotonic() + _AQ_CACHE_TTL, result)
+    return result
 
 
 def _safe_mean(values: List[Optional[float]]) -> Optional[float]:
@@ -125,6 +145,13 @@ def _find_current_hour_index(hourly_times: List[str], current_time: Optional[str
         if str(t).startswith(hour_prefix):
             return idx
     return 0
+
+
+def _first_not_none(*values: Optional[float]) -> Optional[float]:
+    for val in values:
+        if val is not None:
+            return val
+    return None
 
 
 def summarize_air_quality_for_period(aq_data: Dict[str, Any], period: str) -> Dict[str, Optional[float]]:
@@ -145,9 +172,9 @@ def summarize_air_quality_for_period(aq_data: Dict[str, Any], period: str) -> Di
     limit = 24 if period == "24h_forecast" else 120
     end_idx = start_idx + limit
     return {
-        "us_aqi": _safe_mean((hourly.get("us_aqi") or [])[start_idx:end_idx]) or current.get("us_aqi"),
-        "pm2_5": _safe_mean((hourly.get("pm2_5") or [])[start_idx:end_idx]) or current.get("pm2_5"),
-        "pm10": _safe_mean((hourly.get("pm10") or [])[start_idx:end_idx]) or current.get("pm10"),
-        "nitrogen_dioxide": _safe_mean((hourly.get("nitrogen_dioxide") or [])[start_idx:end_idx]) or current.get("nitrogen_dioxide"),
-        "ozone": _safe_mean((hourly.get("ozone") or [])[start_idx:end_idx]) or current.get("ozone"),
+        "us_aqi": _first_not_none(_safe_mean((hourly.get("us_aqi") or [])[start_idx:end_idx]), current.get("us_aqi")),
+        "pm2_5": _first_not_none(_safe_mean((hourly.get("pm2_5") or [])[start_idx:end_idx]), current.get("pm2_5")),
+        "pm10": _first_not_none(_safe_mean((hourly.get("pm10") or [])[start_idx:end_idx]), current.get("pm10")),
+        "nitrogen_dioxide": _first_not_none(_safe_mean((hourly.get("nitrogen_dioxide") or [])[start_idx:end_idx]), current.get("nitrogen_dioxide")),
+        "ozone": _first_not_none(_safe_mean((hourly.get("ozone") or [])[start_idx:end_idx]), current.get("ozone")),
     }

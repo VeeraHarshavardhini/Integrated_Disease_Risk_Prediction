@@ -7,43 +7,43 @@ const NAV_ITEMS = [
     key: "dashboard",
     label: "Dashboard",
     href: "/dashboard.html",
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>`,
+    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>`,
   },
   {
     key: "prediction",
     label: "Disease Risk Prediction",
     href: "/prediction.html",
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3v7l-4.5 7.5A2 2 0 0 0 6.2 20h11.6a2 2 0 0 0 1.7-2.5L15 10V3"/><path d="M8 3h8"/><path d="M7 14h10"/></svg>`,
+    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3v7l-4.5 7.5A2 2 0 0 0 6.2 20h11.6a2 2 0 0 0 1.7-2.5L15 10V3"/><path d="M8 3h8"/><path d="M7 14h10"/></svg>`,
   },
   {
     key: "monitoring",
     label: "Climate and Environmental Monitoring",
     href: "/monitoring.html",
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>`,
+    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>`,
   },
   {
     key: "alerts",
     label: "Early Warnings and Alerts",
     href: "/alerts.html",
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
   },
   {
     key: "history",
     label: "Prediction History",
     href: "/history.html",
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`,
+    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`,
   },
   {
     key: "profile",
     label: "Profile and Settings",
     href: "/profile.html",
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>`,
+    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>`,
   },
   {
     key: "about",
     label: "About Project",
     href: "/about.html",
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
+    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
   },
 ];
 
@@ -80,6 +80,11 @@ async function initAuthenticatedShell(activeKey) {
             HealthWarning AI
             <span class="sidebar-brand-sub">Early Warning System</span>
           </div>
+          <button id="sidebarCloseBtn" class="sidebar-close-btn" type="button" aria-label="Close Menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
         </div>
         <nav class="sidebar-nav" aria-label="Main Navigation">
           ${navLinksHtml}
@@ -87,7 +92,7 @@ async function initAuthenticatedShell(activeKey) {
       </div>
       <div class="sidebar-footer">
         <button id="logoutBtn" class="nav-item logout-btn" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
             <polyline points="16 17 21 12 16 7"/>
             <line x1="21" y1="12" x2="9" y2="12"/>
@@ -96,6 +101,14 @@ async function initAuthenticatedShell(activeKey) {
         </button>
       </div>
     `;
+  }
+
+  let sidebarBackdrop = document.getElementById("sidebarBackdrop");
+  if (sidebarMount && !sidebarBackdrop) {
+    sidebarBackdrop = document.createElement("div");
+    sidebarBackdrop.id = "sidebarBackdrop";
+    sidebarBackdrop.className = "sidebar-backdrop";
+    sidebarMount.insertAdjacentElement("afterend", sidebarBackdrop);
   }
 
   const cachedUser = AuthStorage.getUser();
@@ -111,7 +124,7 @@ async function initAuthenticatedShell(activeKey) {
           </svg>
         </button>
         <div class="location-select-wrap">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
           </svg>
           <select id="globalLocationSelect" class="location-select" aria-label="Select Location">
@@ -150,8 +163,23 @@ async function initAuthenticatedShell(activeKey) {
     window.location.href = "/login.html";
   });
 
+  function closeMobileSidebar() {
+    sidebarMount?.classList.remove("open");
+    sidebarBackdrop?.classList.remove("open");
+  }
+
   document.getElementById("mobileMenuBtn")?.addEventListener("click", () => {
-    sidebarMount?.classList.toggle("open");
+    const isOpen = sidebarMount?.classList.toggle("open");
+    sidebarBackdrop?.classList.toggle("open", Boolean(isOpen));
+  });
+
+  document.getElementById("sidebarCloseBtn")?.addEventListener("click", closeMobileSidebar);
+  sidebarBackdrop?.addEventListener("click", closeMobileSidebar);
+  sidebarMount?.querySelectorAll(".sidebar-nav .nav-item").forEach((link) => {
+    link.addEventListener("click", closeMobileSidebar);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeMobileSidebar();
   });
 
   document.getElementById("headerNotifBtn")?.addEventListener("click", () => {
@@ -306,7 +334,7 @@ function setupGlobalLocationSearch() {
 
   input.addEventListener("input", () => {
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(performSearch, 450);
+    debounceTimer = setTimeout(performSearch, 280);
   });
   btn?.addEventListener("click", performSearch);
 

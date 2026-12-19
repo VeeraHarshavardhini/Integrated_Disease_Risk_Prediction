@@ -1,7 +1,9 @@
 """Location management, Open-Meteo Weather, and Air Quality API routes."""
 
+import asyncio
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend.auth import get_current_user
@@ -18,6 +20,41 @@ from backend.services.location_service import (
 from backend.services.weather_service import WeatherServiceError, fetch_weather
 
 router = APIRouter(prefix="/api", tags=["Locations & Environmental Monitoring"])
+
+# A place searched again (map click, header search, dashboard search) often comes back from
+# Nominatim with slightly different coordinates. Without these rules it was saved as a NEW
+# location every time, which split one place's history across several location ids.
+COORD_MATCH_DEG = 0.002   # ~200 m  -> same spot
+NAME_MATCH_DEG = 0.08     # ~9 km   -> same-named place = same place
+
+
+def find_existing_location(db: Session, name: str, lat: float, lon: float):
+    """Return the already-saved Location for this place (oldest id wins), or None."""
+    nearby = (
+        db.query(Location)
+        .filter(
+            Location.latitude.between(lat - COORD_MATCH_DEG, lat + COORD_MATCH_DEG),
+            Location.longitude.between(lon - COORD_MATCH_DEG, lon + COORD_MATCH_DEG),
+        )
+        .order_by(Location.id.asc())
+        .first()
+    )
+    if nearby:
+        return nearby
+
+    clean = (name or "").strip().lower()
+    if not clean:
+        return None
+    return (
+        db.query(Location)
+        .filter(
+            func.lower(Location.name) == clean,
+            Location.latitude.between(lat - NAME_MATCH_DEG, lat + NAME_MATCH_DEG),
+            Location.longitude.between(lon - NAME_MATCH_DEG, lon + NAME_MATCH_DEG),
+        )
+        .order_by(Location.id.asc())
+        .first()
+    )
 
 
 @router.get("/locations", response_model=List[LocationOut])
@@ -51,18 +88,14 @@ async def reverse_and_save_location(
     _current_user: User = Depends(get_current_user),
 ):
     """Reverse-geocode a clicked map coordinate or live GPS coordinate and save/return it."""
-    existing = (
-        db.query(Location)
-        .filter(
-            Location.latitude.between(lat - 0.002, lat + 0.002),
-            Location.longitude.between(lon - 0.002, lon + 0.002),
-        )
-        .first()
-    )
+    existing = find_existing_location(db, "", lat, lon)
     if existing:
         return existing
 
     geo = await reverse_geocode_nominatim(lat, lon)
+    existing = find_existing_location(db, geo["name"], geo["latitude"], geo["longitude"])
+    if existing:
+        return existing
     loc = Location(
         name=geo["name"],
         display_name=geo["display_name"],
@@ -183,15 +216,8 @@ def save_location(
     db: Session = Depends(get_db),
     _current_user: User = Depends(get_current_user),
 ):
-    """Save a selected Nominatim location into SQLite (reusing existing close coordinates)."""
-    existing = (
-        db.query(Location)
-        .filter(
-            Location.latitude.between(payload.latitude - 0.002, payload.latitude + 0.002),
-            Location.longitude.between(payload.longitude - 0.002, payload.longitude + 0.002),
-        )
-        .first()
-    )
+    """Save a selected Nominatim location into SQLite (reusing the same place if already saved)."""
+    existing = find_existing_location(db, payload.name, payload.latitude, payload.longitude)
     if existing:
         return existing
 
@@ -262,15 +288,21 @@ async def get_monitoring_bundle(
     air_quality_data = None
     errors = {}
 
-    try:
-        weather_data = await fetch_weather(loc.latitude, loc.longitude, forecast_days=forecast_days)
-    except WeatherServiceError as exc:
-        errors["weather"] = str(exc)
+    weather_res, aq_res = await asyncio.gather(
+        fetch_weather(loc.latitude, loc.longitude, forecast_days=forecast_days),
+        fetch_air_quality(loc.latitude, loc.longitude, forecast_days=min(5, forecast_days)),
+        return_exceptions=True,
+    )
 
-    try:
-        air_quality_data = await fetch_air_quality(loc.latitude, loc.longitude, forecast_days=min(5, forecast_days))
-    except AirQualityServiceError as exc:
-        errors["air_quality"] = str(exc)
+    if isinstance(weather_res, Exception):
+        errors["weather"] = str(weather_res)
+    else:
+        weather_data = weather_res
+
+    if isinstance(aq_res, Exception):
+        errors["air_quality"] = str(aq_res)
+    else:
+        air_quality_data = aq_res
 
     if weather_data is None and air_quality_data is None:
         raise HTTPException(

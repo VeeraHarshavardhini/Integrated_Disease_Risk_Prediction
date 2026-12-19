@@ -5,6 +5,12 @@
   const shell = await initAuthenticatedShell("monitoring");
   if (!shell) return;
 
+  if (window.Chart) {
+    Chart.defaults.font.size = 13;
+    Chart.defaults.color = "#64748B";
+    Chart.defaults.plugins.legend.labels.usePointStyle = true;
+  }
+
   const locSelect = document.getElementById("monLocationSelect");
   const daysSelect = document.getElementById("monForecastDays");
   const banner = document.getElementById("monBanner");
@@ -75,6 +81,13 @@
       badge.className = `badge ${riskBadgeClass(a.category === "Good" ? "Low" : a.category === "Moderate" ? "Medium" : "High")}`;
 
       document.getElementById("mUsAqi").textContent = a.us_aqi !== null ? String(a.us_aqi) : "--";
+      const aqiVal = Number(a.us_aqi);
+      const marker = document.getElementById("aqiMarker");
+      if (marker) {
+        marker.style.left = Number.isFinite(aqiVal) ? `${Math.min(Math.max(aqiVal, 0), 300) / 3}%` : "0%";
+        marker.style.display = Number.isFinite(aqiVal) ? "block" : "none";
+      }
+
       document.getElementById("mEuAqi").textContent = a.european_aqi !== null ? String(a.european_aqi) : "--";
       document.getElementById("mPm25").textContent = a.pm2_5 !== null ? `${a.pm2_5} µg/m³` : "--";
       document.getElementById("mPm10").textContent = a.pm10 !== null ? `${a.pm10} µg/m³` : "--";
@@ -94,8 +107,8 @@
       data: {
         labels: wTimes,
         datasets: [
-          { label: `Temp (${tempUnitSymbol()})`, data: wTemps, borderColor: "#2165A5", tension: 0.3, pointRadius: 0 },
-          { label: "Humidity (%)", data: wHums, borderColor: "#2E9D75", tension: 0.3, pointRadius: 0 },
+          { label: `Temp (${tempUnitSymbol()})`, data: wTemps, borderColor: "#1F8A70", backgroundColor: "rgba(31,138,112,0.08)", fill: true, tension: 0.35, pointRadius: 0, borderWidth: 2.5 },
+          { label: "Humidity (%)", data: wHums, borderColor: "#0EA5E9", tension: 0.35, pointRadius: 0, borderWidth: 2.5 },
         ],
       },
       options: {
@@ -114,7 +127,7 @@
       data: {
         labels: dTimes,
         datasets: [
-          { label: "Daily Rainfall (mm)", data: dRain, backgroundColor: "rgba(33,101,165,0.65)", borderRadius: 6 },
+          { label: "Daily Rainfall (mm)", data: dRain, backgroundColor: "rgba(14,165,233,0.7)", borderRadius: 8 },
         ],
       },
       options: {
@@ -132,9 +145,9 @@
       data: {
         labels: aqTimes,
         datasets: [
-          { label: "PM2.5 (µg/m³)", data: aq?.hourly?.pm2_5 || [], borderColor: "#D9534F", tension: 0.3, pointRadius: 0 },
-          { label: "PM10 (µg/m³)", data: aq?.hourly?.pm10 || [], borderColor: "#F2B544", tension: 0.3, pointRadius: 0 },
-          { label: "O3 (µg/m³)", data: aq?.hourly?.ozone || [], borderColor: "#2165A5", tension: 0.3, pointRadius: 0 },
+          { label: "PM2.5 (µg/m³)", data: aq?.hourly?.pm2_5 || [], borderColor: "#D9534F", tension: 0.35, pointRadius: 0, borderWidth: 2.5 },
+          { label: "PM10 (µg/m³)", data: aq?.hourly?.pm10 || [], borderColor: "#E2A12B", tension: 0.35, pointRadius: 0, borderWidth: 2.5 },
+          { label: "O3 (µg/m³)", data: aq?.hourly?.ozone || [], borderColor: "#1F8A70", tension: 0.35, pointRadius: 0, borderWidth: 2.5 },
         ],
       },
       options: {
@@ -144,49 +157,6 @@
       },
     });
   }
-
-  // Nominatim search inside monitoring page
-  document.getElementById("monSearchBtn").addEventListener("click", async () => {
-    const q = document.getElementById("monCitySearch").value.trim();
-    const resBox = document.getElementById("monSearchResults");
-    if (q.length < 2) {
-      setBanner("Enter at least 2 characters to search OpenStreetMap.", "error");
-      return;
-    }
-    resBox.innerHTML = `<span style="font-size:0.84rem;color:#64748B;">Searching Nominatim...</span>`;
-    try {
-      const data = await apiRequest(`/api/locations/search?q=${encodeURIComponent(q)}&limit=5`);
-      const items = data.results || [];
-      if (!items.length) {
-        resBox.innerHTML = `<span style="font-size:0.84rem;color:#64748B;">No results found.</span>`;
-        return;
-      }
-      resBox.innerHTML = items
-        .map(
-          (item, i) => `<button type="button" class="pill-btn" data-idx="${i}">${escapeHtml(item.display_name)}</button>`
-        )
-        .join("");
-
-      resBox.querySelectorAll("button[data-idx]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          const chosen = items[Number(btn.dataset.idx)];
-          const saved = await apiRequest("/api/locations", {
-            method: "POST",
-            body: JSON.stringify(chosen),
-          });
-          const allLocs = await apiRequest("/api/locations");
-          AuthStorage.setSelectedLocationId(saved.id);
-          populateSelect(allLocs, saved.id);
-          populateGlobalLocationSelect(allLocs, saved.id);
-          resBox.innerHTML = "";
-          await loadMonitoring();
-        });
-      });
-    } catch (err) {
-      resBox.innerHTML = "";
-      setBanner(err.message, "error");
-    }
-  });
 
   const monUnitBtn = document.getElementById("monTempUnitToggle");
   function syncMonUnitBtn() {

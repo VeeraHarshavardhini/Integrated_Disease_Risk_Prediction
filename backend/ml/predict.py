@@ -13,6 +13,8 @@ from backend.ml.preprocessing import compute_dew_point_c, disease_slug
 
 SAVED_MODELS_DIR = Path(__file__).resolve().parent / "saved_models"
 METRICS_PATH = SAVED_MODELS_DIR / "model_metrics.json"
+_METRICS_CACHE: Dict[str, Any] = {"key": None, "data": None}
+_MODEL_CACHE: Dict[str, Tuple[int, Any]] = {}
 
 FEATURE_HUMAN_LABELS = {
     "temperature_c": "Ambient Temperature (°C)",
@@ -37,13 +39,32 @@ FEATURE_HUMAN_LABELS = {
 
 
 def load_model_metrics() -> Dict[str, Any]:
-    """Read saved model evaluation metadata if available."""
+    """Read saved model evaluation metadata if available (cached by file path and mtime)."""
     if not METRICS_PATH.exists():
         return {"trained_at": None, "models": {}}
     try:
-        return json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+        mtime = METRICS_PATH.stat().st_mtime_ns
+        cache_key = (str(METRICS_PATH), mtime)
+        if _METRICS_CACHE["key"] == cache_key and _METRICS_CACHE["data"] is not None:
+            return _METRICS_CACHE["data"]
+        data = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+        _METRICS_CACHE["key"] = cache_key
+        _METRICS_CACHE["data"] = data
+        return data
     except (ValueError, OSError):
         return {"trained_at": None, "models": {}}
+
+
+def _load_pipeline(model_path: Path) -> Any:
+    """Load and cache a trained scikit-learn pipeline by path and mtime."""
+    mtime = model_path.stat().st_mtime_ns
+    key = str(model_path)
+    cached = _MODEL_CACHE.get(key)
+    if cached and cached[0] == mtime:
+        return cached[1]
+    pipeline = joblib.load(model_path)
+    _MODEL_CACHE[key] = (mtime, pipeline)
+    return pipeline
 
 
 def _build_feature_row(
@@ -57,6 +78,15 @@ def _build_feature_row(
     week_of_year = int(now.isocalendar().week)
     month = int(now.month)
 
+    WEEKLY_TRAINED_DISEASES = {
+        "Dengue",
+        "Influenza",
+        "Respiratory Infections",
+        "COVID-19",
+        "RSV",
+    }
+    DAILY_TRAINED_DISEASES = {"Heat-related illness"}
+
     t_mean = weather_summary.get("temperature_mean")
     t_max = weather_summary.get("temperature_max") if weather_summary.get("temperature_max") is not None else t_mean
     t_min = weather_summary.get("temperature_min") if weather_summary.get("temperature_min") is not None else t_mean
@@ -64,6 +94,18 @@ def _build_feature_row(
     precip = weather_summary.get("precipitation")
     wind = weather_summary.get("wind_speed")
     apparent = weather_summary.get("apparent_temperature") if weather_summary.get("apparent_temperature") is not None else t_max
+
+    # Align aggregation window (weekly / daily vs instantaneous current) with each model's training data
+    if disease_name in WEEKLY_TRAINED_DISEASES:
+        if weather_summary.get("weekly_precipitation_sum") is not None:
+            precip = weather_summary.get("weekly_precipitation_sum")
+        if weather_summary.get("weekly_temp_min") is not None:
+            t_min = weather_summary.get("weekly_temp_min")
+        if weather_summary.get("weekly_temp_max") is not None:
+            t_max = weather_summary.get("weekly_temp_max")
+    elif disease_name in DAILY_TRAINED_DISEASES:
+        if weather_summary.get("daily_precipitation_sum") is not None:
+            precip = weather_summary.get("daily_precipitation_sum")
 
     dew_point = (
         compute_dew_point_c(t_mean, rh)
@@ -183,7 +225,7 @@ def run_disease_prediction(
             "reason": f"Model metadata for '{disease_name}' is missing feature definitions.",
         }
 
-    pipeline = joblib.load(model_path)
+    pipeline = _load_pipeline(model_path)
     X_row, input_summary = _build_feature_row(disease_name, feature_names, weather_summary, aq_summary)
 
     # Require at least half of the model's features to be genuinely observed from live APIs

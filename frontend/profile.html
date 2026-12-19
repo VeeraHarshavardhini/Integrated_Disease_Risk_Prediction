@@ -4,7 +4,41 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Profile and Settings — Integrated Disease Risk Prediction</title>
-  <link rel="stylesheet" href="/css/styles.css?v=9" />
+  <link rel="stylesheet" href="/css/styles.css?v=13" />
+  <style>
+    .pf-main{display:flex;flex-direction:column;gap:20px;max-width:1400px;width:100%;margin:0 auto;}
+    .pf-main .card{padding:30px 34px;}
+
+    .pf-top{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding-bottom:22px;margin-bottom:24px;border-bottom:1px solid var(--line);}
+    .pf-avatar{width:76px;height:76px;border-radius:50%;background:linear-gradient(135deg,#1F8A70,#0EA5E9);color:#fff;font-size:1.8rem;font-weight:700;display:grid;place-items:center;flex:none;box-shadow:0 4px 14px rgba(31,138,112,.28);}
+    .pf-top-text{flex:1;min-width:220px;}
+    .pf-top-text h1{margin:0 0 4px;font-size:1.6rem;color:var(--ink);}
+    .pf-top-text p{margin:0;font-size:1.02rem;color:var(--muted);}
+
+    .sec-title{display:flex;align-items:center;gap:12px;margin:0 0 6px;}
+    .sec-ico{width:40px;height:40px;border-radius:12px;background:var(--brand-soft);display:grid;place-items:center;flex:none;}
+    .sec-title h2{margin:0;font-size:1.4rem;color:var(--ink);}
+    .sec-sub{margin:0 0 22px 52px;font-size:1rem;color:var(--muted);}
+
+    .pf-form{display:grid;grid-template-columns:repeat(2,1fr);gap:20px 24px;}
+    .pf-form .form-label{font-size:1rem;font-weight:600;color:var(--ink);}
+    .pf-form .form-control{font-size:1.02rem;padding:13px 15px;border-radius:12px;}
+    .pf-form .form-control:disabled{background:#F3F7F6;color:var(--muted);}
+    .pf-hint{font-size:.9rem;color:var(--muted);margin:2px 0 0;}
+    .pf-full{grid-column:1 / -1;}
+
+    .check-row{display:flex;align-items:center;gap:12px;padding:15px 18px;border:1px solid var(--line);border-radius:12px;background:#F8FBFA;cursor:pointer;font-size:1.02rem;font-weight:600;color:var(--ink);}
+    .check-row input{width:20px;height:20px;accent-color:var(--brand);flex:none;}
+
+    .pf-save{padding-top:6px;}
+    .pf-save .btn{padding:13px 28px;font-size:1.02rem;}
+
+    @media (max-width:800px){
+      .pf-form{grid-template-columns:1fr;}
+      .pf-main .card{padding:20px;}
+      .sec-sub{margin-left:0;}
+    }
+  </style>
 </head>
 <body>
   <div class="app-shell">
@@ -13,19 +47,27 @@
     <div class="main-wrapper">
       <header id="headerMount"></header>
 
-      <main style="display:flex;flex-direction:column;gap:18px;">
+      <main class="pf-main">
         <div id="profileBanner" class="status-banner"></div>
 
+        <!-- Profile -->
         <section class="card">
-          <div class="card-header">
-            <div>
-              <h1 class="card-title">Profile and Account Settings</h1>
-              <p class="card-subtitle">Manage your personal details, preferred monitoring location, and alert thresholds</p>
+          <div class="pf-top">
+            <div id="pfAvatar" class="pf-avatar"></div>
+            <div class="pf-top-text">
+              <h1 id="pfName"></h1>
+              <p id="pfEmail"></p>
             </div>
             <button id="profileLogoutBtn" type="button" class="btn btn-danger-outline">Logout</button>
           </div>
 
-          <form id="profileForm" class="form-grid">
+          <div class="sec-title">
+            <div class="sec-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F8A70" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>
+            <h2>Personal Details</h2>
+          </div>
+          <p class="sec-sub">Your name, default location and alert notification setting.</p>
+
+          <form id="profileForm" class="pf-form">
             <div class="form-group">
               <label class="form-label" for="profName">Full Name</label>
               <input id="profName" type="text" class="form-control" required minlength="2" />
@@ -33,61 +75,47 @@
             <div class="form-group">
               <label class="form-label" for="profEmail">Email Address</label>
               <input id="profEmail" type="email" class="form-control" disabled />
+              <p class="pf-hint">Email cannot be changed.</p>
             </div>
-            <div class="form-group">
+            <div class="form-group pf-full">
               <label class="form-label" for="profLocation">Preferred Default Location</label>
               <select id="profLocation" class="form-control"></select>
             </div>
-            <div class="form-group">
-              <label class="form-label" for="profThreshold">Minimum Alert Generation Threshold</label>
-              <select id="profThreshold" class="form-control">
-                <option value="Low">Low (Generate alerts for Low, Medium &amp; High)</option>
-                <option value="Medium">Medium (Generate alerts for Medium &amp; High)</option>
-                <option value="High">High (Only High severity alerts)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="profTempUnit">Temperature Display Unit</label>
-              <select id="profTempUnit" class="form-control">
-                <option value="C">Celsius (°C)</option>
-                <option value="F">Fahrenheit (°F)</option>
-              </select>
-            </div>
-            <div class="form-group" style="justify-content:center;">
-              <label class="form-label" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:20px;">
+            <div class="form-group pf-full">
+              <label class="check-row" for="profEmailNotif">
                 <input id="profEmailNotif" type="checkbox" />
-                Enable Early Warning Alert Logging
+                Enable early warning alert notifications
               </label>
             </div>
-            <div class="form-group" style="grid-column:1 / -1;">
+            <div class="form-group pf-full pf-save">
               <button type="submit" class="btn btn-primary" style="width:fit-content;">Save Profile &amp; Preferences</button>
             </div>
           </form>
         </section>
 
+        <!-- Password -->
         <section class="card">
-          <div class="card-header">
-            <div>
-              <h2 class="card-title">Change Password</h2>
-              <p class="card-subtitle">Update your account password securely (stored with bcrypt hashing)</p>
-            </div>
+          <div class="sec-title">
+            <div class="sec-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F8A70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+            <h2>Change Password</h2>
           </div>
+          <p class="sec-sub">Update your account password (minimum 8 characters, stored with bcrypt hashing).</p>
 
-          <form id="passwordForm" class="form-grid" style="align-items:end;">
-            <div class="form-group">
+          <form id="passwordForm" class="pf-form">
+            <div class="form-group pf-full">
               <label class="form-label" for="curPassword">Current Password</label>
               <input id="curPassword" type="password" class="form-control" required />
             </div>
             <div class="form-group">
-              <label class="form-label" for="newPassword">New Password (min 8 chars)</label>
+              <label class="form-label" for="newPassword">New Password</label>
               <input id="newPassword" type="password" class="form-control" minlength="8" required />
             </div>
             <div class="form-group">
               <label class="form-label" for="confirmNewPassword">Confirm New Password</label>
               <input id="confirmNewPassword" type="password" class="form-control" minlength="8" required />
             </div>
-            <div class="form-group">
-              <button type="submit" class="btn btn-primary">Update Password</button>
+            <div class="form-group pf-full pf-save">
+              <button type="submit" class="btn btn-primary" style="width:fit-content;">Update Password</button>
             </div>
           </form>
         </section>
@@ -95,8 +123,8 @@
     </div>
   </div>
 
-  <script src="/js/api.js"></script>
-  <script src="/js/layout.js"></script>
-  <script src="/js/profile.js"></script>
+  <script src="/js/api.js?v=12"></script>
+  <script src="/js/layout.js?v=12"></script>
+  <script src="/js/profile.js?v=4"></script>
 </body>
 </html>

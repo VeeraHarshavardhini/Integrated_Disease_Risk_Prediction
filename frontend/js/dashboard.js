@@ -359,12 +359,13 @@
       if (!items.length && state) items = await run(q).catch(() => []);
       const exactCount = items.length;
 
-      // Alternate spellings only when nothing was found (max 2 extra requests)
+      // Alternate spelling fallback when nothing was found (max 1 extra request)
       if (exactCount === 0) {
-        const lists = await Promise.all(
-          queryVariants(q).slice(0, 2).map((v) => run(scoped(v)).catch(() => []))
-        );
-        items = items.concat(...lists);
+        const variants = queryVariants(q).slice(0, 1);
+        if (variants.length) {
+          const lists = await Promise.all(variants.map((v) => run(scoped(v)).catch(() => [])));
+          items = items.concat(...lists);
+        }
       }
 
       // Already-saved places that look like what was typed (no network)
@@ -424,7 +425,7 @@
       clearTimeout(searchTimer);
       const q = searchInput.value.trim();
       if (q.length < 2) { closeSuggestions(); return; }
-      searchTimer = setTimeout(() => fetchSuggestions(q), 700);
+      searchTimer = setTimeout(() => fetchSuggestions(q), 300);
     });
 
     searchInput.addEventListener("keydown", (e) => {
@@ -821,7 +822,7 @@
     navigator.geolocation.getCurrentPosition(
       (pos) => selectLocationByCoords(pos.coords.latitude, pos.coords.longitude, "Fetching weather and risk for your current area..."),
       (geoErr) => setBanner(`Unable to access your location: ${geoErr.message}`, "error"),
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: false, timeout: 6000, maximumAge: 120000 }
     );
   });
 

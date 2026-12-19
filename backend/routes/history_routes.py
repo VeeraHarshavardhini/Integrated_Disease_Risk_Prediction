@@ -3,6 +3,7 @@
 from datetime import datetime
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, Field
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
@@ -15,12 +16,17 @@ from backend.services.prediction_service import serialize_prediction
 router = APIRouter(prefix="/api/history", tags=["Prediction History"])
 
 
+class BulkDeleteRequest(BaseModel):
+    ids: List[int] = Field(..., min_length=1, max_length=500)
+
+
 @router.get("", response_model=List[PredictionOut])
 def list_prediction_history(
     search: Optional[str] = Query(None),
     disease: Optional[str] = Query(None),
     location_id: Optional[int] = Query(None),
     risk_level: Optional[str] = Query(None),
+    prediction_period: Optional[str] = Query(None),
     date_from: Optional[str] = Query(None),
     date_to: Optional[str] = Query(None),
     limit: int = Query(100, ge=1, le=500),
@@ -49,6 +55,8 @@ def list_prediction_history(
         query = query.filter(Prediction.location_id == location_id)
     if risk_level:
         query = query.filter(Prediction.risk_level == risk_level)
+    if prediction_period:
+        query = query.filter(Prediction.prediction_period == prediction_period)
     if date_from:
         try:
             dt_from = datetime.fromisoformat(date_from)
@@ -82,6 +90,22 @@ def get_prediction_detail(
     if not row:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Prediction record not found.")
     return serialize_prediction(row[0], row[1])
+
+
+@router.post("/bulk-delete")
+def bulk_delete_prediction_records(
+    payload: BulkDeleteRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Delete multiple prediction records belonging to the logged-in user."""
+    deleted_count = (
+        db.query(Prediction)
+        .filter(Prediction.user_id == current_user.id, Prediction.id.in_(payload.ids))
+        .delete(synchronize_session=False)
+    )
+    db.commit()
+    return {"deleted_count": int(deleted_count)}
 
 
 @router.delete("/{prediction_id}", status_code=status.HTTP_204_NO_CONTENT)

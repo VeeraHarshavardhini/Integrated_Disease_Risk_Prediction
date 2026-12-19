@@ -27,14 +27,43 @@ def compute_dew_point_c(temp_c: float, relative_humidity: float) -> float:
 
 
 def _quantile_risk_labels(series: pd.Series) -> pd.Series:
-    """Bin continuous epidemiological counts into Low / Medium / High risk classes."""
-    clean = pd.to_numeric(series, errors="coerce")
-    q33 = float(clean.quantile(0.33))
-    q67 = float(clean.quantile(0.67))
-    if q33 == q67:
-        q67 = q33 + 1.0
+    """Bin continuous epidemiological counts into Low / Medium / High risk classes.
 
-    def classify(val: float) -> str:
+    Handles zero-inflated surveillance data (where q33 == 0) by treating zeros as Low
+    and splitting positive observations at their median into Medium vs High.
+    """
+    clean = pd.to_numeric(series, errors="coerce")
+    non_null = clean.dropna()
+    if non_null.empty:
+        return pd.Series(index=clean.index, dtype=object)
+
+    q33 = float(non_null.quantile(0.33))
+    q67 = float(non_null.quantile(0.67))
+
+    if q33 <= 0.0 and (non_null <= 0.0).mean() > 0.33:
+        positive = non_null[non_null > 0.0]
+        if positive.empty:
+            return clean.apply(lambda v: np.nan if pd.isna(v) else "Low")
+        pos_median = float(positive.median())
+
+        def classify_zero_inflated(val: float):
+            if pd.isna(val):
+                return np.nan
+            if val <= 0.0:
+                return "Low"
+            if val <= pos_median:
+                return "Medium"
+            return "High"
+
+        return clean.apply(classify_zero_inflated)
+
+    if q33 == q67:
+        above = non_null[non_null > q33]
+        q67 = float(above.median()) if not above.empty else (q33 + 1.0)
+
+    def classify(val: float):
+        if pd.isna(val):
+            return np.nan
         if val <= q33:
             return "Low"
         if val <= q67:
@@ -54,7 +83,7 @@ def prepare_dengue_dataset() -> Tuple[pd.DataFrame, pd.Series, Dict]:
     features_df = pd.read_csv(feat_path)
     labels_df = pd.read_csv(label_path)
     merged = pd.merge(features_df, labels_df, on=["city", "year", "weekofyear"], how="inner")
-    merged = merged.dropna(subset=["total_cases"]).copy()
+    merged = merged.dropna(subset=["total_cases"]).drop_duplicates(subset=["city", "year", "weekofyear"]).copy()
 
     # Convert Kelvin temperatures to Celsius to align with Open-Meteo live inputs
     temp_c = (_col_or_nan(merged, "reanalysis_air_temp_k") - 273.15).fillna(_col_or_nan(merged, "station_avg_temp_c"))
@@ -72,11 +101,12 @@ def prepare_dengue_dataset() -> Tuple[pd.DataFrame, pd.Series, Dict]:
         "dew_point_c": pd.to_numeric(dew_c, errors="coerce"),
         "week_of_year": pd.to_numeric(merged["weekofyear"], errors="coerce"),
     })
-    y = _quantile_risk_labels(merged["total_cases"])
+    # Bin risk tiers per city so population differences (San Juan vs Iquitos) do not invert climate signals
+    y = merged.groupby("city")["total_cases"].transform(_quantile_risk_labels)
 
     metadata = {
         "dataset_source": "DengAI: Predicting Disease Spread (NOAA & CDC San Juan / Iquitos weekly records)",
-        "target_definition": "Weekly total_cases binned at 33rd and 67th percentiles into Low, Medium, and High classes.",
+        "target_definition": "Weekly total_cases binned per city at 33rd and 67th percentiles into Low, Medium, and High classes.",
         "feature_names": list(X.columns),
         "limitations": (
             "Trained on weekly historical records from San Juan (Puerto Rico) and Iquitos (Peru). "
@@ -88,18 +118,36 @@ def prepare_dengue_dataset() -> Tuple[pd.DataFrame, pd.Series, Dict]:
 
 def prepare_malaria_dataset() -> Tuple[pd.DataFrame, pd.Series, Dict]:
     """Load and preprocess Malaria climate-epidemiological dataset."""
-    colombia_path = RAW_DATA_DIR / "malaria_climate.csv"
     epiclim_path = RAW_DATA_DIR / "epiclim_india.csv"
+    colombia_path = RAW_DATA_DIR / "malaria_climate.csv"
+
+    # Prefer Indian district EpiClim Malaria data when available so climate/seasonality match India
+    if epiclim_path.exists():
+        try:
+            return _prepare_epiclim_disease(
+                "Malaria",
+                ["malaria"],
+                (
+                    "Trained on Indian district weekly climate-health surveillance (EpiClim). "
+                    "Mosquito control interventions, parasite prevalence, and local immunity are not included."
+                ),
+            )
+        except ValueError:
+            pass
 
     if colombia_path.exists():
-        df = pd.read_csv(colombia_path)
+        df = pd.read_csv(colombia_path).drop_duplicates().copy()
         cols_lower = {c.lower(): c for c in df.columns}
         temp_col = next((cols_lower[k] for k in cols_lower if "temp" in k), None)
         rain_col = next((cols_lower[k] for k in cols_lower if "rain" in k or "precip" in k), None)
-        case_col = next((cols_lower[k] for k in cols_lower if "case" in k or "malaria" in k or "incid" in k or k == "y"), None)
+        # Prefer population-adjusted incidence ratio (sir) over raw case counts when present
+        target_col = cols_lower.get("sir") or next(
+            (cols_lower[k] for k in cols_lower if "case" in k or "malaria" in k or "incid" in k or k == "y"),
+            None,
+        )
         month_col = next((cols_lower[k] for k in cols_lower if "month" in k or "date" in k), None)
 
-        if not (temp_col and rain_col and case_col):
+        if not (temp_col and rain_col and target_col):
             raise ValueError(f"Unable to map Malaria columns automatically from {list(df.columns)}")
 
         temp_vals = pd.to_numeric(df[temp_col], errors="coerce")
@@ -113,48 +161,26 @@ def prepare_malaria_dataset() -> Tuple[pd.DataFrame, pd.Series, Dict]:
         else:
             month_vals = pd.Series(6, index=df.index)
 
+        # Omit Indian monsoon indicator for Colombian bimodal rainfall seasonality
         X = pd.DataFrame({
             "temperature_c": temp_vals,
             "precipitation_mm": pd.to_numeric(df[rain_col], errors="coerce"),
             "month": month_vals,
-            "is_monsoon_season": month_vals.isin([6, 7, 8, 9, 10]).astype(int),
         })
-        valid_mask = pd.to_numeric(df[case_col], errors="coerce").notna()
+        valid_mask = pd.to_numeric(df[target_col], errors="coerce").notna()
         X = X[valid_mask].copy()
-        y = _quantile_risk_labels(df.loc[valid_mask, case_col])
+        y = _quantile_risk_labels(df.loc[valid_mask, target_col])
         source = "Climate-Malaria Exposure Dataset (juandavidgutier/malaria_exposure_response)"
-    elif epiclim_path.exists():
-        df = pd.read_csv(epiclim_path, low_memory=False)
-        cols_lower = {c.lower(): c for c in df.columns}
-        disease_col = next((cols_lower[k] for k in cols_lower if "disease" in k), None)
-        if disease_col:
-            df = df[df[disease_col].astype(str).str.lower().str.contains("malaria", na=False)]
-        temp_col = next((cols_lower[k] for k in cols_lower if "temp" in k), None)
-        rain_col = next((cols_lower[k] for k in cols_lower if "preci" in k or "rain" in k), None)
-        case_col = next((cols_lower[k] for k in cols_lower if "case" in k), None)
-        mon_col = next((cols_lower[k] for k in cols_lower if "mon" in k), None)
-
-        temp_vals = pd.to_numeric(df[temp_col], errors="coerce")
-        if temp_vals.median() > 150:
-            temp_vals = temp_vals - 273.15
-        month_vals = pd.to_numeric(df[mon_col], errors="coerce").fillna(6) if mon_col else pd.Series(6, index=df.index)
-
-        X = pd.DataFrame({
-            "temperature_c": temp_vals,
-            "precipitation_mm": pd.to_numeric(df[rain_col], errors="coerce"),
-            "month": month_vals,
-            "is_monsoon_season": month_vals.isin([6, 7, 8, 9, 10]).astype(int),
-        })
-        valid_mask = pd.to_numeric(df[case_col], errors="coerce").notna()
-        X = X[valid_mask].copy()
-        y = _quantile_risk_labels(df.loc[valid_mask, case_col])
-        source = "EpiClim Weekly District-Wise All-India Climate-Health Dataset (Zenodo 14580510)"
+        target_desc = (
+            f"Historical malaria {'SIR (population-adjusted incidence)' if target_col.lower() == 'sir' else 'cases'} "
+            "binned with zero-inflated splitting into Low, Medium, and High risk tiers."
+        )
     else:
         raise FileNotFoundError("Malaria dataset not found in datasets/raw/.")
 
     metadata = {
         "dataset_source": source,
-        "target_definition": "Historical malaria incidence/cases binned into Low, Medium, and High risk tiers.",
+        "target_definition": target_desc,
         "feature_names": list(X.columns),
         "limitations": (
             "Model captures climate suitability (temperature, rainfall, seasonality) only. "
@@ -172,6 +198,8 @@ def prepare_influenza_dataset() -> Tuple[pd.DataFrame, pd.Series, Dict]:
 
     df = pd.read_csv(path)
     df = df.dropna(subset=["wili"]).copy()
+    if "year" in df.columns and "week" in df.columns:
+        df = df.drop_duplicates(subset=["year", "week"]).copy()
 
     X = pd.DataFrame({
         "temperature_mean_c": pd.to_numeric(df["temperature_mean_c"], errors="coerce"),
@@ -217,20 +245,43 @@ def prepare_asthma_dataset() -> Tuple[pd.DataFrame, pd.Series, Dict]:
     df["data_value"] = pd.to_numeric(df["data_value"], errors="coerce")
     df = df.dropna(subset=["data_value", "name", "geo_join_id", "time_period"]).copy()
 
+    # Include geo_type_name so identical numeric IDs across UHF34 / UHF42 / CD / Borough never collide
+    if "geo_type_name" in df.columns:
+        df["geo_type_name"] = df["geo_type_name"].astype(str).str.strip()
+    else:
+        df["geo_type_name"] = "UNKNOWN"
+
     # Map known pollutant and asthma outcome indicators
     name_lower = df["name"].astype(str).str.lower()
     df["indicator_key"] = None
-    df.loc[name_lower.str.contains("fine particles") | name_lower.str.contains("pm 2.5"), "indicator_key"] = "pm2_5"
-    df.loc[name_lower.str.contains("nitrogen dioxide") | name_lower.str.contains("no2"), "indicator_key"] = "nitrogen_dioxide"
-    df.loc[name_lower.str.contains("ozone"), "indicator_key"] = "ozone"
-    df.loc[name_lower.str.contains("asthma") & name_lower.str.contains("emergency"), "indicator_key"] = "asthma_ed_rate"
-    df.loc[(df["indicator_key"].isna()) & name_lower.str.contains("asthma"), "indicator_key"] = "asthma_hospital_rate"
+    df.loc[name_lower.str.contains("fine particles", regex=False) | name_lower.str.contains("pm 2.5", regex=False), "indicator_key"] = "pm2_5"
+    df.loc[name_lower.str.contains("nitrogen dioxide", regex=False) | name_lower.str.contains("no2", regex=False), "indicator_key"] = "nitrogen_dioxide"
+    df.loc[name_lower.str.contains("ozone", regex=False), "indicator_key"] = "ozone"
+    df.loc[name_lower.str.contains("asthma", regex=False) & name_lower.str.contains("emergency", regex=False), "indicator_key"] = "asthma_ed_rate"
+    df.loc[(df["indicator_key"].isna()) & name_lower.str.contains("asthma", regex=False), "indicator_key"] = "asthma_hospital_rate"
 
     filtered = df.dropna(subset=["indicator_key"]).copy()
+
+    # Convert ppb pollutants to µg/m³ (25 °C, 1 atm) to match Open-Meteo live Air Quality API units
+    if "measure_info" in filtered.columns:
+        unit_lower = filtered["measure_info"].astype(str).str.lower()
+        is_ppb = unit_lower.str.contains("ppb", regex=False)
+        filtered.loc[is_ppb & (filtered["indicator_key"] == "nitrogen_dioxide"), "data_value"] *= 1.88
+        filtered.loc[is_ppb & (filtered["indicator_key"] == "ozone"), "data_value"] *= 1.96
+
+    # Prefer Annual mean pollutant records when present instead of averaging Summer/Winter/Annual blindly
+    if "measure" in filtered.columns:
+        measure_lower = filtered["measure"].astype(str).str.lower()
+        is_pollutant = filtered["indicator_key"].isin(["pm2_5", "nitrogen_dioxide", "ozone"])
+        is_annual = measure_lower.str.contains("annual", regex=False)
+        if (is_pollutant & is_annual).any():
+            filtered = filtered[~is_pollutant | is_annual].copy()
+
     filtered["year_key"] = filtered["time_period"].astype(str).str.extract(r"(\d{4})")[0].fillna("all")
 
+    index_cols = ["geo_type_name", "geo_join_id", "year_key"]
     pivoted = filtered.pivot_table(
-        index=["geo_join_id", "year_key"],
+        index=index_cols,
         columns="indicator_key",
         values="data_value",
         aggfunc="mean",
@@ -245,27 +296,28 @@ def prepare_asthma_dataset() -> Tuple[pd.DataFrame, pd.Series, Dict]:
     if not feature_cols:
         raise ValueError("Pollutant feature columns missing after pivoting NYC Air Quality CSV.")
 
-    # Fill missing year-level pollutants from neighborhood-level averages when periods differ
+    # Fill missing year-level pollutants from matching (geo_type_name, geo_join_id) averages when periods differ
     if pivoted[feature_cols].isna().all(axis=1).mean() > 0.5:
         geo_means = filtered.pivot_table(
-            index="geo_join_id",
+            index=["geo_type_name", "geo_join_id"],
             columns="indicator_key",
             values="data_value",
             aggfunc="mean",
         )
+        geo_keys = pd.MultiIndex.from_frame(pivoted[["geo_type_name", "geo_join_id"]])
         for col in feature_cols:
             if col in geo_means.columns:
-                pivoted[col] = pivoted[col].fillna(pivoted["geo_join_id"].map(geo_means[col]))
+                pivoted[col] = pivoted[col].fillna(geo_means[col].reindex(geo_keys).to_numpy())
 
     X = pivoted[feature_cols].copy()
     y = _quantile_risk_labels(pivoted[target_col])
 
     metadata = {
         "dataset_source": "NYC DOHMH Air Quality and Health Impacts (data.cityofnewyork.us/resource/c3uy-2p5r.csv)",
-        "target_definition": f"{target_col} binned at 33rd and 67th percentiles into Low, Medium, and High risk.",
+        "target_definition": f"{target_col} binned at 33rd and 67th percentiles into Low, Medium, and High risk (NO2/O3 converted ppb -> µg/m³).",
         "feature_names": feature_cols,
         "limitations": (
-            "Neighborhood annual/seasonal surveillance averages from NYC DOHMH. "
+            "Neighborhood annual/seasonal surveillance averages from NYC DOHMH (pollutants converted to µg/m³ to match Open-Meteo). "
             "Individual allergen exposure, smoking, and pre-existing clinical severity are not observed."
         ),
     }
@@ -281,8 +333,8 @@ def prepare_heat_illness_dataset() -> Tuple[pd.DataFrame, pd.Series, Dict]:
     df = pd.read_csv(path)
     df.columns = [c.strip() for c in df.columns]
     df["HEAT_ED_VISIT_COUNT"] = pd.to_numeric(df["HEAT_ED_VISIT_COUNT"], errors="coerce")
-    df["END_DATE"] = pd.to_datetime(df["END_DATE"], errors="coerce")
-    df = df.dropna(subset=["HEAT_ED_VISIT_COUNT", "END_DATE"]).copy()
+    df["END_DATE"] = pd.to_datetime(df["END_DATE"], format="mixed", errors="coerce")
+    df = df.dropna(subset=["HEAT_ED_VISIT_COUNT", "END_DATE"]).drop_duplicates(subset=["END_DATE"], keep="last").copy()
 
     max_temp_f = _col_or_nan(df, "MAX_DAILY_TEMP")
     max_temp_c_from_f = (max_temp_f - 32.0) * (5.0 / 9.0)
@@ -347,7 +399,12 @@ def _prepare_epiclim_disease(
         mask = mask | d_series.str.contains(kw, na=False, regex=False)
     subset = df[mask].copy()
     subset[case_col] = pd.to_numeric(subset[case_col], errors="coerce")
-    subset = subset.dropna(subset=[case_col]).copy()
+    subset = subset.dropna(subset=[case_col]).drop_duplicates().copy()
+
+    # Deduplicate identical weekly district outbreak reports (prevents train/test leakage)
+    dedup_cols = [c for c in ["state_ut", "district", disease_col, week_col, "year", case_col] if c and c in subset.columns]
+    if len(dedup_cols) >= 4:
+        subset = subset.drop_duplicates(subset=dedup_cols).copy()
 
     if len(subset) < 30:
         raise ValueError(f"Insufficient EpiClim rows ({len(subset)}) for {disease_label}.")
@@ -355,14 +412,21 @@ def _prepare_epiclim_disease(
     temp_vals = pd.to_numeric(subset[temp_col], errors="coerce")
     if temp_vals.median() > 150:
         temp_vals = temp_vals - 273.15
+    # Null out unphysical temperature outliers so median imputation handles them cleanly
+    temp_vals = temp_vals.where((temp_vals >= -25.0) & (temp_vals <= 55.0), np.nan)
 
     month_vals = pd.to_numeric(subset[mon_col], errors="coerce").fillna(6) if mon_col else pd.Series(6, index=subset.index)
-    week_vals = pd.to_numeric(subset[week_col], errors="coerce").fillna(month_vals * 4) if week_col else (month_vals * 4)
+    # week_of_outbreak values are ordinal strings like "1st week", "42nd week" (or integers in tests)
+    if week_col:
+        extracted_week = subset[week_col].astype(str).str.extract(r"(\d+)")[0]
+        week_vals = pd.to_numeric(extracted_week, errors="coerce").clip(1, 53).fillna((month_vals * 4).clip(1, 52))
+    else:
+        week_vals = (month_vals * 4).clip(1, 52)
 
     X = pd.DataFrame({
         "temperature_c": temp_vals,
-        "precipitation_mm": pd.to_numeric(subset[rain_col], errors="coerce"),
-        "month": month_vals,
+        "precipitation_mm": pd.to_numeric(subset[rain_col], errors="coerce").clip(lower=0.0),
+        "month": month_vals.clip(1, 12),
         "week_of_year": week_vals,
         "is_monsoon_season": month_vals.isin([6, 7, 8, 9, 10]).astype(int),
     })
@@ -401,15 +465,59 @@ def prepare_acute_diarrheal_dataset() -> Tuple[pd.DataFrame, pd.Series, Dict]:
     )
 
 
-def prepare_respiratory_infections_dataset() -> Tuple[pd.DataFrame, pd.Series, Dict]:
-    """Load and preprocess CDC NSSP Respiratory ED visits + Open-Meteo Archive weather."""
-    path = RAW_DATA_DIR / "respiratory_nssp_weather.csv"
-    if not path.exists():
-        raise FileNotFoundError("respiratory_nssp_weather.csv not found in datasets/raw/.")
+def _prepare_nssp_pathogen_dataset(
+    csv_filename: str,
+    pathogen_keyword: str,
+    target_definition: str,
+    limitations: str,
+    thresholds: Tuple[float, float] = None,
+) -> Tuple[pd.DataFrame, pd.Series, Dict]:
+    """Load and preprocess a CDC NSSP pathogen series + Open-Meteo Archive weather."""
+    path = RAW_DATA_DIR / csv_filename
+    if path.exists():
+        df = pd.read_csv(path)
+    else:
+        raw_nssp_path = RAW_DATA_DIR / "cdc_nssp_raw.csv"
+        weather_ref_path = RAW_DATA_DIR / "respiratory_nssp_weather.csv"
+        if not raw_nssp_path.exists() or not weather_ref_path.exists():
+            raise FileNotFoundError(f"{csv_filename} not found in datasets/raw/.")
 
-    df = pd.read_csv(path)
+        raw_df = pd.read_csv(raw_nssp_path)
+        if "geography" in raw_df.columns:
+            us_rows = raw_df[raw_df["geography"].astype(str).str.lower().str.contains("united states", na=False, regex=False)]
+            if not us_rows.empty:
+                raw_df = us_rows.copy()
+        if "pathogen" in raw_df.columns:
+            matched = raw_df[raw_df["pathogen"].astype(str).str.lower().str.contains(pathogen_keyword, na=False, regex=False)]
+            if matched.empty:
+                raise ValueError(f"No '{pathogen_keyword}' rows found in cdc_nssp_raw.csv.")
+            raw_df = matched.copy()
+
+        raw_df["week_end"] = pd.to_datetime(raw_df["week_end"], errors="coerce")
+        raw_df["percent_visits"] = pd.to_numeric(raw_df["percent_visits"], errors="coerce")
+        raw_df = raw_df.dropna(subset=["week_end", "percent_visits"]).copy()
+        weekly_nssp = raw_df.groupby("week_end", as_index=False)["percent_visits"].mean()
+        iso = weekly_nssp["week_end"].dt.isocalendar()
+        weekly_nssp["year"] = iso["year"].astype(int)
+        weekly_nssp["week"] = iso["week"].astype(int)
+
+        weather_ref = pd.read_csv(weather_ref_path)
+        weather_cols = [
+            "year",
+            "week",
+            "temperature_mean_c",
+            "temperature_min_c",
+            "temperature_max_c",
+            "relative_humidity",
+            "precipitation_mm",
+            "wind_speed_kmh",
+        ]
+        df = pd.merge(weekly_nssp, weather_ref[weather_cols].drop_duplicates(["year", "week"]), on=["year", "week"], how="inner")
+
     df["percent_visits"] = pd.to_numeric(df["percent_visits"], errors="coerce")
     df = df.dropna(subset=["percent_visits"]).copy()
+    if "year" in df.columns and "week" in df.columns:
+        df = df.drop_duplicates(subset=["year", "week"]).copy()
 
     X = pd.DataFrame({
         "temperature_mean_c": pd.to_numeric(df["temperature_mean_c"], errors="coerce"),
@@ -420,18 +528,71 @@ def prepare_respiratory_infections_dataset() -> Tuple[pd.DataFrame, pd.Series, D
         "temp_range_c": pd.to_numeric(df["temperature_max_c"], errors="coerce") - pd.to_numeric(df["temperature_min_c"], errors="coerce"),
         "week_of_year": pd.to_numeric(df["week"], errors="coerce"),
     })
-    y = _quantile_risk_labels(df["percent_visits"])
+    if thresholds is not None:
+        low_max, med_max = thresholds
+
+        def classify_pct(val: float):
+            if pd.isna(val):
+                return np.nan
+            if val < low_max:
+                return "Low"
+            if val < med_max:
+                return "Medium"
+            return "High"
+
+        y = df["percent_visits"].apply(classify_pct)
+        if y.dropna().nunique() < 2:
+            y = _quantile_risk_labels(df["percent_visits"])
+    else:
+        y = _quantile_risk_labels(df["percent_visits"])
 
     metadata = {
         "dataset_source": "CDC NSSP Respiratory ED Visits (data.cdc.gov/resource/vutn-jzwm.csv) + Open-Meteo Archive",
-        "target_definition": "Weekly combined respiratory ED visit percentage binned into Low, Medium, and High activity.",
+        "target_definition": target_definition,
         "feature_names": list(X.columns),
-        "limitations": (
+        "limitations": limitations,
+    }
+    return X, y, metadata
+
+
+def prepare_respiratory_infections_dataset() -> Tuple[pd.DataFrame, pd.Series, Dict]:
+    """Load and preprocess CDC NSSP Combined Respiratory ED visits + Open-Meteo Archive weather."""
+    return _prepare_nssp_pathogen_dataset(
+        csv_filename="respiratory_nssp_weather.csv",
+        pathogen_keyword="combined",
+        target_definition="Weekly combined respiratory ED visit percentage binned into Low, Medium, and High activity.",
+        limitations=(
             "Paired against US national NSSP combined respiratory surveillance (Flu/RSV/COVID-19) and centroid weather. "
             "Viral circulation waves and local indoor crowding are not directly measured."
         ),
-    }
-    return X, y, metadata
+    )
+
+
+def prepare_covid19_dataset() -> Tuple[pd.DataFrame, pd.Series, Dict]:
+    """Load and preprocess CDC NSSP COVID-19 ED visits + Open-Meteo Archive weather."""
+    return _prepare_nssp_pathogen_dataset(
+        csv_filename="covid19_nssp_weather.csv",
+        pathogen_keyword="covid-19",
+        target_definition="Weekly COVID-19 ED visit percentage: <1.5% Low, 1.5-3.0% Medium, >=3.0% High.",
+        limitations=(
+            "COVID-19 spreads primarily through person-to-person respiratory transmission and variant surges; "
+            "weather indicators capture seasonal indoor crowding context only."
+        ),
+        thresholds=(1.5, 3.0),
+    )
+
+
+def prepare_rsv_dataset() -> Tuple[pd.DataFrame, pd.Series, Dict]:
+    """Load and preprocess CDC NSSP RSV ED visits + Open-Meteo Archive weather."""
+    return _prepare_nssp_pathogen_dataset(
+        csv_filename="rsv_nssp_weather.csv",
+        pathogen_keyword="rsv",
+        target_definition="Weekly RSV ED visit percentage binned into Low, Medium, and High activity.",
+        limitations=(
+            "Paired against US national NSSP RSV surveillance and centroid weather; "
+            "local pediatric crowding, immunity, and viral circulation are not directly measured."
+        ),
+    )
 
 
 DISEASE_PREPARERS = {
@@ -442,6 +603,8 @@ DISEASE_PREPARERS = {
     "Acute Diarrheal Diseases": prepare_acute_diarrheal_dataset,
     "Influenza": prepare_influenza_dataset,
     "Respiratory Infections": prepare_respiratory_infections_dataset,
+    "COVID-19": prepare_covid19_dataset,
+    "RSV": prepare_rsv_dataset,
     "Asthma/COPD risk": prepare_asthma_dataset,
     "Heat-related illness": prepare_heat_illness_dataset,
 }

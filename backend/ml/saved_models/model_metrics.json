@@ -1,17 +1,17 @@
 {
-  "trained_at": "2026-12-06T04:34:01.762866+00:00",
+  "trained_at": "2026-12-19T08:23:24.654924+00:00",
   "models": {
     "Dengue": {
       "slug": "dengue",
       "model_file": "dengue.joblib",
-      "selected_algorithm": "Logistic Regression",
+      "selected_algorithm": "Random Forest",
       "total_samples": 1456,
       "train_samples": 1164,
       "test_samples": 292,
       "class_distribution": {
-        "Low": 495,
-        "Medium": 495,
-        "High": 466
+        "Low": 502,
+        "Medium": 490,
+        "High": 464
       },
       "feature_names": [
         "temperature_c",
@@ -23,28 +23,29 @@
         "week_of_year"
       ],
       "dataset_source": "DengAI: Predicting Disease Spread (NOAA & CDC San Juan / Iquitos weekly records)",
-      "target_definition": "Weekly total_cases binned at 33rd and 67th percentiles into Low, Medium, and High classes.",
+      "target_definition": "Weekly total_cases binned per city at 33rd and 67th percentiles into Low, Medium, and High classes.",
       "limitations": "Trained on weekly historical records from San Juan (Puerto Rico) and Iquitos (Peru). Vector density, local sanitation, and real-time clinical case counts are not directly observed.",
       "metrics": {
-        "accuracy": 0.589,
-        "precision_weighted": 0.585,
-        "recall_weighted": 0.589,
-        "f1_weighted": 0.5864,
+        "accuracy": 0.5068,
+        "precision_weighted": 0.5022,
+        "recall_weighted": 0.5068,
+        "f1_weighted": 0.503,
+        "f1_macro": 0.5039,
         "confusion_matrix": [
           [
-            70,
+            55,
+            29,
+            17
+          ],
+          [
+            31,
+            37,
+            30
+          ],
+          [
+            20,
             17,
-            12
-          ],
-          [
-            25,
-            45,
-            29
-          ],
-          [
-            9,
-            28,
-            57
+            56
           ]
         ],
         "labels": [
@@ -55,25 +56,26 @@
       },
       "model_comparison": {
         "Logistic Regression": {
-          "accuracy": 0.589,
-          "precision_weighted": 0.585,
-          "recall_weighted": 0.589,
-          "f1_weighted": 0.5864,
+          "accuracy": 0.4349,
+          "precision_weighted": 0.4167,
+          "recall_weighted": 0.4349,
+          "f1_weighted": 0.4076,
+          "f1_macro": 0.4091,
           "confusion_matrix": [
             [
-              70,
-              17,
-              12
+              48,
+              20,
+              33
             ],
             [
-              25,
-              45,
-              29
+              36,
+              16,
+              46
             ],
             [
-              9,
-              28,
-              57
+              19,
+              11,
+              63
             ]
           ],
           "labels": [
@@ -83,25 +85,26 @@
           ]
         },
         "Decision Tree": {
-          "accuracy": 0.5582,
-          "precision_weighted": 0.5505,
-          "recall_weighted": 0.5582,
-          "f1_weighted": 0.5494,
+          "accuracy": 0.4863,
+          "precision_weighted": 0.4834,
+          "recall_weighted": 0.4863,
+          "f1_weighted": 0.4843,
+          "f1_macro": 0.4848,
           "confusion_matrix": [
             [
-              68,
-              16,
-              15
+              56,
+              29,
+              16
             ],
             [
-              38,
               36,
-              25
+              36,
+              26
             ],
             [
-              13,
-              22,
-              59
+              18,
+              25,
+              50
             ]
           ],
           "labels": [
@@ -111,25 +114,26 @@
           ]
         },
         "Random Forest": {
-          "accuracy": 0.589,
-          "precision_weighted": 0.584,
-          "recall_weighted": 0.589,
-          "f1_weighted": 0.5849,
+          "accuracy": 0.5068,
+          "precision_weighted": 0.5022,
+          "recall_weighted": 0.5068,
+          "f1_weighted": 0.503,
+          "f1_macro": 0.5039,
           "confusion_matrix": [
             [
-              70,
+              55,
+              29,
+              17
+            ],
+            [
+              31,
+              37,
+              30
+            ],
+            [
               20,
-              9
-            ],
-            [
-              28,
-              44,
-              27
-            ],
-            [
-              14,
-              22,
-              58
+              17,
+              56
             ]
           ],
           "labels": [
@@ -139,25 +143,26 @@
           ]
         },
         "Gradient Boosting": {
-          "accuracy": 0.5719,
-          "precision_weighted": 0.57,
-          "recall_weighted": 0.5719,
-          "f1_weighted": 0.5708,
+          "accuracy": 0.4658,
+          "precision_weighted": 0.4644,
+          "recall_weighted": 0.4658,
+          "f1_weighted": 0.4647,
+          "f1_macro": 0.466,
           "confusion_matrix": [
             [
-              64,
-              25,
-              10
+              51,
+              36,
+              14
             ],
             [
-              29,
-              45,
-              25
+              38,
+              34,
+              26
             ],
             [
-              11,
-              25,
-              58
+              20,
+              22,
+              51
             ]
           ],
           "labels": [
@@ -171,44 +176,46 @@
     "Malaria": {
       "slug": "malaria",
       "model_file": "malaria.joblib",
-      "selected_algorithm": "Gradient Boosting",
-      "total_samples": 197676,
-      "train_samples": 158140,
-      "test_samples": 39536,
+      "selected_algorithm": "Random Forest",
+      "total_samples": 545,
+      "train_samples": 436,
+      "test_samples": 109,
       "class_distribution": {
-        "Low": 160632,
-        "High": 25357,
-        "Medium": 11687
+        "Low": 185,
+        "Medium": 184,
+        "High": 176
       },
       "feature_names": [
         "temperature_c",
         "precipitation_mm",
         "month",
+        "week_of_year",
         "is_monsoon_season"
       ],
-      "dataset_source": "Climate-Malaria Exposure Dataset (juandavidgutier/malaria_exposure_response)",
-      "target_definition": "Historical malaria incidence/cases binned into Low, Medium, and High risk tiers.",
-      "limitations": "Model captures climate suitability (temperature, rainfall, seasonality) only. Mosquito control interventions, parasite prevalence, and local immunity are not included.",
+      "dataset_source": "EpiClim Weekly District-Wise All-India Multi-Epidemics Climate-Health Dataset (Zenodo 14580510)",
+      "target_definition": "Weekly Indian district Malaria cases binned at 33rd and 67th percentiles into Low, Medium, and High risk.",
+      "limitations": "Trained on Indian district weekly climate-health surveillance (EpiClim). Mosquito control interventions, parasite prevalence, and local immunity are not included.",
       "metrics": {
-        "accuracy": 0.8281,
-        "precision_weighted": 0.7641,
-        "recall_weighted": 0.8281,
-        "f1_weighted": 0.7748,
+        "accuracy": 0.4312,
+        "precision_weighted": 0.4301,
+        "recall_weighted": 0.4312,
+        "f1_weighted": 0.4299,
+        "f1_macro": 0.4311,
         "confusion_matrix": [
           [
-            31710,
-            1,
-            416
+            15,
+            9,
+            13
           ],
           [
-            2247,
-            0,
-            90
+            16,
+            14,
+            7
           ],
           [
-            4043,
-            0,
-            1029
+            7,
+            10,
+            18
           ]
         ],
         "labels": [
@@ -219,25 +226,26 @@
       },
       "model_comparison": {
         "Logistic Regression": {
-          "accuracy": 0.52,
-          "precision_weighted": 0.7888,
-          "recall_weighted": 0.52,
-          "f1_weighted": 0.5939,
+          "accuracy": 0.3945,
+          "precision_weighted": 0.406,
+          "recall_weighted": 0.3945,
+          "f1_weighted": 0.3954,
+          "f1_macro": 0.3952,
           "confusion_matrix": [
             [
-              16703,
-              6680,
-              8744
+              13,
+              11,
+              13
             ],
             [
-              755,
-              498,
-              1084
+              7,
+              15,
+              15
             ],
             [
-              577,
-              1137,
-              3358
+              7,
+              13,
+              15
             ]
           ],
           "labels": [
@@ -247,25 +255,26 @@
           ]
         },
         "Decision Tree": {
-          "accuracy": 0.6086,
-          "precision_weighted": 0.7941,
-          "recall_weighted": 0.6086,
-          "f1_weighted": 0.6718,
+          "accuracy": 0.4128,
+          "precision_weighted": 0.425,
+          "recall_weighted": 0.4128,
+          "f1_weighted": 0.4011,
+          "f1_macro": 0.4022,
           "confusion_matrix": [
             [
-              20251,
-              6951,
-              4925
+              9,
+              8,
+              20
             ],
             [
-              909,
-              770,
-              658
+              7,
+              15,
+              15
             ],
             [
-              968,
-              1064,
-              3040
+              5,
+              9,
+              21
             ]
           ],
           "labels": [
@@ -275,25 +284,26 @@
           ]
         },
         "Random Forest": {
-          "accuracy": 0.5889,
-          "precision_weighted": 0.8009,
-          "recall_weighted": 0.5889,
-          "f1_weighted": 0.6566,
+          "accuracy": 0.4312,
+          "precision_weighted": 0.4301,
+          "recall_weighted": 0.4312,
+          "f1_weighted": 0.4299,
+          "f1_macro": 0.4311,
           "confusion_matrix": [
             [
-              19230,
-              7680,
-              5217
+              15,
+              9,
+              13
             ],
             [
-              793,
-              831,
-              713
+              16,
+              14,
+              7
             ],
             [
-              796,
-              1054,
-              3222
+              7,
+              10,
+              18
             ]
           ],
           "labels": [
@@ -303,25 +313,26 @@
           ]
         },
         "Gradient Boosting": {
-          "accuracy": 0.8281,
-          "precision_weighted": 0.7641,
-          "recall_weighted": 0.8281,
-          "f1_weighted": 0.7748,
+          "accuracy": 0.422,
+          "precision_weighted": 0.4256,
+          "recall_weighted": 0.422,
+          "f1_weighted": 0.4229,
+          "f1_macro": 0.4225,
           "confusion_matrix": [
             [
-              31710,
-              1,
-              416
+              15,
+              9,
+              13
             ],
             [
-              2247,
-              0,
-              90
+              9,
+              16,
+              12
             ],
             [
-              4043,
-              0,
-              1029
+              11,
+              9,
+              15
             ]
           ],
           "labels": [
@@ -335,14 +346,14 @@
     "Chikungunya": {
       "slug": "chikungunya",
       "model_file": "chikungunya.joblib",
-      "selected_algorithm": "Random Forest",
-      "total_samples": 794,
-      "train_samples": 635,
-      "test_samples": 159,
+      "selected_algorithm": "Logistic Regression",
+      "total_samples": 790,
+      "train_samples": 632,
+      "test_samples": 158,
       "class_distribution": {
-        "Low": 271,
-        "Medium": 269,
-        "High": 254
+        "Low": 270,
+        "High": 261,
+        "Medium": 259
       },
       "feature_names": [
         "temperature_c",
@@ -355,25 +366,26 @@
       "target_definition": "Weekly Indian district Chikungunya cases binned at 33rd and 67th percentiles into Low, Medium, and High risk.",
       "limitations": "Model uses Indian district temperature, rainfall, and seasonal timing; Aedes vector density and local control drives are not observed.",
       "metrics": {
-        "accuracy": 0.434,
-        "precision_weighted": 0.4346,
-        "recall_weighted": 0.434,
-        "f1_weighted": 0.4341,
+        "accuracy": 0.3924,
+        "precision_weighted": 0.3867,
+        "recall_weighted": 0.3924,
+        "f1_weighted": 0.387,
+        "f1_macro": 0.3879,
         "confusion_matrix": [
           [
-            25,
-            14,
-            15
-          ],
-          [
-            15,
-            22,
-            17
-          ],
-          [
-            13,
             16,
-            22
+            20,
+            18
+          ],
+          [
+            16,
+            18,
+            18
+          ],
+          [
+            16,
+            8,
+            28
           ]
         ],
         "labels": [
@@ -384,23 +396,24 @@
       },
       "model_comparison": {
         "Logistic Regression": {
-          "accuracy": 0.3774,
-          "precision_weighted": 0.3705,
-          "recall_weighted": 0.3774,
-          "f1_weighted": 0.3658,
+          "accuracy": 0.3924,
+          "precision_weighted": 0.3867,
+          "recall_weighted": 0.3924,
+          "f1_weighted": 0.387,
+          "f1_macro": 0.3879,
           "confusion_matrix": [
             [
+              16,
               20,
-              15,
-              19
+              18
             ],
             [
-              19,
-              12,
-              23
+              16,
+              18,
+              18
             ],
             [
-              15,
+              16,
               8,
               28
             ]
@@ -412,52 +425,25 @@
           ]
         },
         "Decision Tree": {
-          "accuracy": 0.4214,
-          "precision_weighted": 0.4212,
-          "recall_weighted": 0.4214,
-          "f1_weighted": 0.4212,
+          "accuracy": 0.3544,
+          "precision_weighted": 0.367,
+          "recall_weighted": 0.3544,
+          "f1_weighted": 0.3531,
+          "f1_macro": 0.3533,
           "confusion_matrix": [
-            [
-              24,
-              13,
-              17
-            ],
-            [
-              16,
-              24,
-              14
-            ],
-            [
-              13,
-              19,
-              19
-            ]
-          ],
-          "labels": [
-            "Low",
-            "Medium",
-            "High"
-          ]
-        },
-        "Random Forest": {
-          "accuracy": 0.434,
-          "precision_weighted": 0.4346,
-          "recall_weighted": 0.434,
-          "f1_weighted": 0.4341,
-          "confusion_matrix": [
-            [
-              25,
-              14,
-              15
-            ],
             [
               15,
-              22,
-              17
+              12,
+              27
             ],
             [
-              13,
-              16,
+              11,
+              19,
+              22
+            ],
+            [
+              10,
+              20,
               22
             ]
           ],
@@ -467,26 +453,56 @@
             "High"
           ]
         },
-        "Gradient Boosting": {
-          "accuracy": 0.3396,
-          "precision_weighted": 0.3392,
-          "recall_weighted": 0.3396,
-          "f1_weighted": 0.339,
+        "Random Forest": {
+          "accuracy": 0.3228,
+          "precision_weighted": 0.3256,
+          "recall_weighted": 0.3228,
+          "f1_weighted": 0.324,
+          "f1_macro": 0.3232,
           "confusion_matrix": [
             [
-              19,
-              18,
-              17
-            ],
-            [
-              19,
               20,
+              18,
+              16
+            ],
+            [
+              17,
+              14,
+              21
+            ],
+            [
+              13,
+              22,
+              17
+            ]
+          ],
+          "labels": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        "Gradient Boosting": {
+          "accuracy": 0.3354,
+          "precision_weighted": 0.3329,
+          "recall_weighted": 0.3354,
+          "f1_weighted": 0.3322,
+          "f1_macro": 0.3311,
+          "confusion_matrix": [
+            [
+              24,
+              17,
+              13
+            ],
+            [
+              21,
+              16,
               15
             ],
             [
-              15,
-              21,
-              15
+              16,
+              23,
+              13
             ]
           ],
           "labels": [
@@ -500,14 +516,14 @@
     "Cholera": {
       "slug": "cholera",
       "model_file": "cholera.joblib",
-      "selected_algorithm": "Random Forest",
-      "total_samples": 668,
-      "train_samples": 534,
+      "selected_algorithm": "Logistic Regression",
+      "total_samples": 666,
+      "train_samples": 532,
       "test_samples": 134,
       "class_distribution": {
-        "Medium": 228,
+        "Medium": 224,
         "Low": 222,
-        "High": 218
+        "High": 220
       },
       "feature_names": [
         "temperature_c",
@@ -520,25 +536,26 @@
       "target_definition": "Weekly Indian district Cholera cases binned at 33rd and 67th percentiles into Low, Medium, and High risk.",
       "limitations": "Model uses district climate and monsoon indicators; drinking water chlorination, sanitation quality, and flood contamination events are not directly measured.",
       "metrics": {
-        "accuracy": 0.4403,
-        "precision_weighted": 0.4372,
-        "recall_weighted": 0.4403,
-        "f1_weighted": 0.4342,
+        "accuracy": 0.4179,
+        "precision_weighted": 0.4408,
+        "recall_weighted": 0.4179,
+        "f1_weighted": 0.4165,
+        "f1_macro": 0.4162,
         "confusion_matrix": [
           [
-            21,
+            14,
             11,
-            12
+            20
           ],
           [
-            14,
-            14,
-            18
+            5,
+            23,
+            17
           ],
           [
-            11,
-            9,
-            24
+            7,
+            18,
+            19
           ]
         ],
         "labels": [
@@ -549,25 +566,26 @@
       },
       "model_comparison": {
         "Logistic Regression": {
-          "accuracy": 0.3881,
-          "precision_weighted": 0.3886,
-          "recall_weighted": 0.3881,
-          "f1_weighted": 0.3777,
+          "accuracy": 0.4179,
+          "precision_weighted": 0.4408,
+          "recall_weighted": 0.4179,
+          "f1_weighted": 0.4165,
+          "f1_macro": 0.4162,
           "confusion_matrix": [
             [
-              21,
+              14,
               11,
-              12
+              20
             ],
             [
-              20,
-              22,
-              4
+              5,
+              23,
+              17
             ],
             [
-              20,
-              15,
-              9
+              7,
+              18,
+              19
             ]
           ],
           "labels": [
@@ -577,25 +595,26 @@
           ]
         },
         "Decision Tree": {
-          "accuracy": 0.3657,
-          "precision_weighted": 0.371,
-          "recall_weighted": 0.3657,
-          "f1_weighted": 0.3421,
+          "accuracy": 0.403,
+          "precision_weighted": 0.3974,
+          "recall_weighted": 0.403,
+          "f1_weighted": 0.3922,
+          "f1_macro": 0.3926,
           "confusion_matrix": [
             [
-              8,
-              12,
-              24
-            ],
-            [
-              6,
+              10,
               13,
-              27
+              22
+            ],
+            [
+              10,
+              22,
+              13
             ],
             [
               8,
-              8,
-              28
+              14,
+              22
             ]
           ],
           "labels": [
@@ -605,25 +624,26 @@
           ]
         },
         "Random Forest": {
-          "accuracy": 0.4403,
-          "precision_weighted": 0.4372,
-          "recall_weighted": 0.4403,
-          "f1_weighted": 0.4342,
+          "accuracy": 0.3731,
+          "precision_weighted": 0.3724,
+          "recall_weighted": 0.3731,
+          "f1_weighted": 0.3714,
+          "f1_macro": 0.3718,
           "confusion_matrix": [
             [
-              21,
-              11,
-              12
-            ],
-            [
-              14,
-              14,
+              15,
+              12,
               18
             ],
             [
-              11,
-              9,
-              24
+              17,
+              15,
+              13
+            ],
+            [
+              12,
+              12,
+              20
             ]
           ],
           "labels": [
@@ -634,24 +654,25 @@
         },
         "Gradient Boosting": {
           "accuracy": 0.4104,
-          "precision_weighted": 0.4035,
+          "precision_weighted": 0.4099,
           "recall_weighted": 0.4104,
-          "f1_weighted": 0.4039,
+          "f1_weighted": 0.4101,
+          "f1_macro": 0.4103,
           "confusion_matrix": [
             [
-              20,
+              18,
               13,
-              11
+              14
             ],
             [
-              14,
-              12,
-              20
+              16,
+              17,
+              12
             ],
             [
               10,
-              11,
-              23
+              14,
+              20
             ]
           ],
           "labels": [
@@ -666,13 +687,13 @@
       "slug": "acute_diarrheal_diseases",
       "model_file": "acute_diarrheal_diseases.joblib",
       "selected_algorithm": "Random Forest",
-      "total_samples": 5228,
-      "train_samples": 4182,
-      "test_samples": 1046,
+      "total_samples": 5188,
+      "train_samples": 4150,
+      "test_samples": 1038,
       "class_distribution": {
-        "Low": 1857,
-        "High": 1687,
-        "Medium": 1684
+        "Low": 1840,
+        "High": 1678,
+        "Medium": 1670
       },
       "feature_names": [
         "temperature_c",
@@ -685,25 +706,26 @@
       "target_definition": "Weekly Indian district Acute Diarrheal Diseases cases binned at 33rd and 67th percentiles into Low, Medium, and High risk.",
       "limitations": "Model estimates climate-related diarrheal suitability from temperature and rainfall; water quality and sanitation infrastructure vary locally.",
       "metrics": {
-        "accuracy": 0.4015,
-        "precision_weighted": 0.4022,
-        "recall_weighted": 0.4015,
-        "f1_weighted": 0.4011,
+        "accuracy": 0.3767,
+        "precision_weighted": 0.3734,
+        "recall_weighted": 0.3767,
+        "f1_weighted": 0.3736,
+        "f1_macro": 0.3714,
         "confusion_matrix": [
           [
-            164,
-            112,
-            96
+            173,
+            100,
+            95
           ],
           [
-            139,
-            119,
-            79
+            124,
+            121,
+            89
           ],
           [
-            111,
-            89,
-            137
+            118,
+            121,
+            97
           ]
         ],
         "labels": [
@@ -714,25 +736,26 @@
       },
       "model_comparison": {
         "Logistic Regression": {
-          "accuracy": 0.347,
-          "precision_weighted": 0.3455,
-          "recall_weighted": 0.347,
-          "f1_weighted": 0.3419,
+          "accuracy": 0.3468,
+          "precision_weighted": 0.3472,
+          "recall_weighted": 0.3468,
+          "f1_weighted": 0.347,
+          "f1_macro": 0.3459,
           "confusion_matrix": [
             [
-              171,
-              111,
-              90
+              138,
+              113,
+              117
             ],
             [
-              154,
-              104,
-              79
+              110,
+              114,
+              110
             ],
             [
-              156,
-              93,
-              88
+              112,
+              116,
+              108
             ]
           ],
           "labels": [
@@ -742,25 +765,26 @@
           ]
         },
         "Decision Tree": {
-          "accuracy": 0.3671,
-          "precision_weighted": 0.361,
-          "recall_weighted": 0.3671,
-          "f1_weighted": 0.3434,
+          "accuracy": 0.3574,
+          "precision_weighted": 0.3746,
+          "recall_weighted": 0.3574,
+          "f1_weighted": 0.3396,
+          "f1_macro": 0.3405,
           "confusion_matrix": [
             [
-              234,
-              77,
-              61
+              95,
+              215,
+              58
             ],
             [
-              200,
-              66,
-              71
+              68,
+              203,
+              63
             ],
             [
-              187,
-              66,
-              84
+              67,
+              196,
+              73
             ]
           ],
           "labels": [
@@ -770,25 +794,26 @@
           ]
         },
         "Random Forest": {
-          "accuracy": 0.4015,
-          "precision_weighted": 0.4022,
-          "recall_weighted": 0.4015,
-          "f1_weighted": 0.4011,
+          "accuracy": 0.3767,
+          "precision_weighted": 0.3734,
+          "recall_weighted": 0.3767,
+          "f1_weighted": 0.3736,
+          "f1_macro": 0.3714,
           "confusion_matrix": [
             [
-              164,
-              112,
-              96
+              173,
+              100,
+              95
             ],
             [
-              139,
-              119,
-              79
+              124,
+              121,
+              89
             ],
             [
-              111,
-              89,
-              137
+              118,
+              121,
+              97
             ]
           ],
           "labels": [
@@ -798,25 +823,26 @@
           ]
         },
         "Gradient Boosting": {
-          "accuracy": 0.3537,
-          "precision_weighted": 0.3479,
-          "recall_weighted": 0.3537,
-          "f1_weighted": 0.3432,
+          "accuracy": 0.3748,
+          "precision_weighted": 0.3729,
+          "recall_weighted": 0.3748,
+          "f1_weighted": 0.3721,
+          "f1_macro": 0.3705,
           "confusion_matrix": [
             [
-              196,
-              99,
-              77
-            ],
-            [
               167,
-              82,
-              88
+              109,
+              92
             ],
             [
-              160,
-              85,
-              92
+              126,
+              122,
+              86
+            ],
+            [
+              130,
+              106,
+              100
             ]
           ],
           "labels": [
@@ -852,19 +878,20 @@
       "target_definition": "Weighted Influenza-Like Illness (wILI %): <2.0% Low, 2.0-4.0% Medium, >=4.0% High.",
       "limitations": "Paired against US national wILI surveillance and centroid meteorology. Viral strain circulation, vaccination coverage, and indoor crowding are not directly measured.",
       "metrics": {
-        "accuracy": 0.713,
-        "precision_weighted": 0.7264,
-        "recall_weighted": 0.713,
-        "f1_weighted": 0.7168,
+        "accuracy": 0.7304,
+        "precision_weighted": 0.7449,
+        "recall_weighted": 0.7304,
+        "f1_weighted": 0.7347,
+        "f1_macro": 0.661,
         "confusion_matrix": [
           [
-            56,
-            11,
+            57,
+            10,
             1
           ],
           [
-            8,
-            16,
+            7,
+            17,
             9
           ],
           [
@@ -885,6 +912,7 @@
           "precision_weighted": 0.7147,
           "recall_weighted": 0.687,
           "f1_weighted": 0.6862,
+          "f1_macro": 0.6348,
           "confusion_matrix": [
             [
               52,
@@ -909,25 +937,26 @@
           ]
         },
         "Decision Tree": {
-          "accuracy": 0.6696,
-          "precision_weighted": 0.7331,
-          "recall_weighted": 0.6696,
-          "f1_weighted": 0.6845,
+          "accuracy": 0.6087,
+          "precision_weighted": 0.6435,
+          "recall_weighted": 0.6087,
+          "f1_weighted": 0.6142,
+          "f1_macro": 0.5389,
           "confusion_matrix": [
             [
-              50,
-              12,
-              6
+              49,
+              14,
+              5
             ],
             [
-              5,
-              15,
+              10,
+              10,
               13
             ],
             [
               0,
-              2,
-              12
+              3,
+              11
             ]
           ],
           "labels": [
@@ -937,19 +966,20 @@
           ]
         },
         "Random Forest": {
-          "accuracy": 0.713,
-          "precision_weighted": 0.7264,
-          "recall_weighted": 0.713,
-          "f1_weighted": 0.7168,
+          "accuracy": 0.7304,
+          "precision_weighted": 0.7449,
+          "recall_weighted": 0.7304,
+          "f1_weighted": 0.7347,
+          "f1_macro": 0.661,
           "confusion_matrix": [
             [
-              56,
-              11,
+              57,
+              10,
               1
             ],
             [
-              8,
-              16,
+              7,
+              17,
               9
             ],
             [
@@ -965,25 +995,26 @@
           ]
         },
         "Gradient Boosting": {
-          "accuracy": 0.713,
-          "precision_weighted": 0.701,
-          "recall_weighted": 0.713,
-          "f1_weighted": 0.7042,
+          "accuracy": 0.6609,
+          "precision_weighted": 0.6658,
+          "recall_weighted": 0.6609,
+          "f1_weighted": 0.6593,
+          "f1_macro": 0.5625,
           "confusion_matrix": [
             [
-              59,
-              8,
-              1
+              56,
+              10,
+              2
             ],
             [
-              14,
-              16,
-              3
+              10,
+              12,
+              11
             ],
             [
               2,
-              5,
-              7
+              4,
+              8
             ]
           ],
           "labels": [
@@ -997,14 +1028,14 @@
     "Respiratory Infections": {
       "slug": "respiratory_infections",
       "model_file": "respiratory_infections.joblib",
-      "selected_algorithm": "Decision Tree",
-      "total_samples": 165,
-      "train_samples": 132,
-      "test_samples": 33,
+      "selected_algorithm": "Gradient Boosting",
+      "total_samples": 167,
+      "train_samples": 133,
+      "test_samples": 34,
       "class_distribution": {
+        "Medium": 58,
         "Low": 56,
-        "Medium": 55,
-        "High": 54
+        "High": 53
       },
       "feature_names": [
         "temperature_mean_c",
@@ -1019,24 +1050,25 @@
       "target_definition": "Weekly combined respiratory ED visit percentage binned into Low, Medium, and High activity.",
       "limitations": "Paired against US national NSSP combined respiratory surveillance (Flu/RSV/COVID-19) and centroid weather. Viral circulation waves and local indoor crowding are not directly measured.",
       "metrics": {
-        "accuracy": 0.697,
-        "precision_weighted": 0.6897,
-        "recall_weighted": 0.697,
-        "f1_weighted": 0.6905,
+        "accuracy": 0.7059,
+        "precision_weighted": 0.705,
+        "recall_weighted": 0.7059,
+        "f1_weighted": 0.7023,
+        "f1_macro": 0.7071,
         "confusion_matrix": [
           [
-            7,
-            4,
+            8,
+            3,
             0
           ],
           [
-            2,
+            5,
             6,
-            3
+            1
           ],
           [
-            1,
             0,
+            1,
             10
           ]
         ],
@@ -1048,25 +1080,26 @@
       },
       "model_comparison": {
         "Logistic Regression": {
-          "accuracy": 0.6364,
-          "precision_weighted": 0.6196,
-          "recall_weighted": 0.6364,
-          "f1_weighted": 0.6222,
+          "accuracy": 0.5882,
+          "precision_weighted": 0.5324,
+          "recall_weighted": 0.5882,
+          "f1_weighted": 0.543,
+          "f1_macro": 0.5527,
           "confusion_matrix": [
             [
-              10,
-              1,
+              8,
+              3,
               0
             ],
             [
-              4,
-              4,
-              3
+              5,
+              2,
+              5
             ],
             [
               0,
-              4,
-              7
+              1,
+              10
             ]
           ],
           "labels": [
@@ -1076,10 +1109,11 @@
           ]
         },
         "Decision Tree": {
-          "accuracy": 0.697,
-          "precision_weighted": 0.6897,
-          "recall_weighted": 0.697,
-          "f1_weighted": 0.6905,
+          "accuracy": 0.6471,
+          "precision_weighted": 0.6618,
+          "recall_weighted": 0.6471,
+          "f1_weighted": 0.6497,
+          "f1_macro": 0.6556,
           "confusion_matrix": [
             [
               7,
@@ -1087,13 +1121,13 @@
               0
             ],
             [
-              2,
-              6,
-              3
+              7,
+              5,
+              0
             ],
             [
-              1,
               0,
+              1,
               10
             ]
           ],
@@ -1104,10 +1138,11 @@
           ]
         },
         "Random Forest": {
-          "accuracy": 0.6667,
-          "precision_weighted": 0.6564,
-          "recall_weighted": 0.6667,
-          "f1_weighted": 0.6587,
+          "accuracy": 0.5882,
+          "precision_weighted": 0.5539,
+          "recall_weighted": 0.5882,
+          "f1_weighted": 0.5606,
+          "f1_macro": 0.5685,
           "confusion_matrix": [
             [
               7,
@@ -1115,9 +1150,9 @@
               0
             ],
             [
+              4,
               3,
-              5,
-              3
+              5
             ],
             [
               0,
@@ -1132,25 +1167,370 @@
           ]
         },
         "Gradient Boosting": {
-          "accuracy": 0.6364,
-          "precision_weighted": 0.6167,
-          "recall_weighted": 0.6364,
-          "f1_weighted": 0.6232,
+          "accuracy": 0.7059,
+          "precision_weighted": 0.705,
+          "recall_weighted": 0.7059,
+          "f1_weighted": 0.7023,
+          "f1_macro": 0.7071,
           "confusion_matrix": [
             [
-              7,
-              4,
+              8,
+              3,
               0
             ],
             [
-              4,
-              4,
-              3
+              5,
+              6,
+              1
             ],
             [
               0,
               1,
               10
+            ]
+          ],
+          "labels": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        }
+      }
+    },
+    "COVID-19": {
+      "slug": "covid_19",
+      "model_file": "covid_19.joblib",
+      "selected_algorithm": "Random Forest",
+      "total_samples": 167,
+      "train_samples": 133,
+      "test_samples": 34,
+      "class_distribution": {
+        "Low": 136,
+        "Medium": 29,
+        "High": 2
+      },
+      "feature_names": [
+        "temperature_mean_c",
+        "temperature_min_c",
+        "relative_humidity",
+        "precipitation_mm",
+        "wind_speed_kmh",
+        "temp_range_c",
+        "week_of_year"
+      ],
+      "dataset_source": "CDC NSSP Respiratory ED Visits (data.cdc.gov/resource/vutn-jzwm.csv) + Open-Meteo Archive",
+      "target_definition": "Weekly COVID-19 ED visit percentage: <1.5% Low, 1.5-3.0% Medium, >=3.0% High.",
+      "limitations": "COVID-19 spreads primarily through person-to-person respiratory transmission and variant surges; weather indicators capture seasonal indoor crowding context only.",
+      "metrics": {
+        "accuracy": 0.7647,
+        "precision_weighted": 0.7304,
+        "recall_weighted": 0.7647,
+        "f1_weighted": 0.7452,
+        "f1_macro": 0.531,
+        "confusion_matrix": [
+          [
+            25,
+            3,
+            0
+          ],
+          [
+            5,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "labels": [
+          "Low",
+          "Medium",
+          "High"
+        ]
+      },
+      "model_comparison": {
+        "Logistic Regression": {
+          "accuracy": 0.5,
+          "precision_weighted": 0.7113,
+          "recall_weighted": 0.5,
+          "f1_weighted": 0.5605,
+          "f1_macro": 0.2983,
+          "confusion_matrix": [
+            [
+              14,
+              13,
+              1
+            ],
+            [
+              3,
+              3,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "labels": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        "Decision Tree": {
+          "accuracy": 0.4706,
+          "precision_weighted": 0.7017,
+          "recall_weighted": 0.4706,
+          "f1_weighted": 0.546,
+          "f1_macro": 0.2709,
+          "confusion_matrix": [
+            [
+              14,
+              13,
+              1
+            ],
+            [
+              3,
+              2,
+              1
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "labels": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        "Random Forest": {
+          "accuracy": 0.7647,
+          "precision_weighted": 0.7304,
+          "recall_weighted": 0.7647,
+          "f1_weighted": 0.7452,
+          "f1_macro": 0.531,
+          "confusion_matrix": [
+            [
+              25,
+              3,
+              0
+            ],
+            [
+              5,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "labels": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        "Gradient Boosting": {
+          "accuracy": 0.7353,
+          "precision_weighted": 0.6641,
+          "recall_weighted": 0.7353,
+          "f1_weighted": 0.6979,
+          "f1_macro": 0.4237,
+          "confusion_matrix": [
+            [
+              25,
+              3,
+              0
+            ],
+            [
+              6,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0
+            ]
+          ],
+          "labels": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        }
+      }
+    },
+    "RSV": {
+      "slug": "rsv",
+      "model_file": "rsv.joblib",
+      "selected_algorithm": "Gradient Boosting",
+      "total_samples": 167,
+      "train_samples": 133,
+      "test_samples": 34,
+      "class_distribution": {
+        "Medium": 59,
+        "Low": 59,
+        "High": 49
+      },
+      "feature_names": [
+        "temperature_mean_c",
+        "temperature_min_c",
+        "relative_humidity",
+        "precipitation_mm",
+        "wind_speed_kmh",
+        "temp_range_c",
+        "week_of_year"
+      ],
+      "dataset_source": "CDC NSSP Respiratory ED Visits (data.cdc.gov/resource/vutn-jzwm.csv) + Open-Meteo Archive",
+      "target_definition": "Weekly RSV ED visit percentage binned into Low, Medium, and High activity.",
+      "limitations": "Paired against US national NSSP RSV surveillance and centroid weather; local pediatric crowding, immunity, and viral circulation are not directly measured.",
+      "metrics": {
+        "accuracy": 0.8529,
+        "precision_weighted": 0.8623,
+        "recall_weighted": 0.8529,
+        "f1_weighted": 0.8545,
+        "f1_macro": 0.8524,
+        "confusion_matrix": [
+          [
+            11,
+            1,
+            0
+          ],
+          [
+            0,
+            9,
+            3
+          ],
+          [
+            0,
+            1,
+            9
+          ]
+        ],
+        "labels": [
+          "Low",
+          "Medium",
+          "High"
+        ]
+      },
+      "model_comparison": {
+        "Logistic Regression": {
+          "accuracy": 0.8529,
+          "precision_weighted": 0.8768,
+          "recall_weighted": 0.8529,
+          "f1_weighted": 0.8516,
+          "f1_macro": 0.8506,
+          "confusion_matrix": [
+            [
+              11,
+              1,
+              0
+            ],
+            [
+              0,
+              8,
+              4
+            ],
+            [
+              0,
+              0,
+              10
+            ]
+          ],
+          "labels": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        "Decision Tree": {
+          "accuracy": 0.8235,
+          "precision_weighted": 0.8454,
+          "recall_weighted": 0.8235,
+          "f1_weighted": 0.8226,
+          "f1_macro": 0.8232,
+          "confusion_matrix": [
+            [
+              10,
+              2,
+              0
+            ],
+            [
+              0,
+              8,
+              4
+            ],
+            [
+              0,
+              0,
+              10
+            ]
+          ],
+          "labels": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        "Random Forest": {
+          "accuracy": 0.7941,
+          "precision_weighted": 0.8235,
+          "recall_weighted": 0.7941,
+          "f1_weighted": 0.7914,
+          "f1_macro": 0.7919,
+          "confusion_matrix": [
+            [
+              10,
+              2,
+              0
+            ],
+            [
+              0,
+              7,
+              5
+            ],
+            [
+              0,
+              0,
+              10
+            ]
+          ],
+          "labels": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        "Gradient Boosting": {
+          "accuracy": 0.8529,
+          "precision_weighted": 0.8623,
+          "recall_weighted": 0.8529,
+          "f1_weighted": 0.8545,
+          "f1_macro": 0.8524,
+          "confusion_matrix": [
+            [
+              11,
+              1,
+              0
+            ],
+            [
+              0,
+              9,
+              3
+            ],
+            [
+              0,
+              1,
+              9
             ]
           ],
           "labels": [
@@ -1164,14 +1544,14 @@
     "Asthma/COPD risk": {
       "slug": "asthma_copd_risk",
       "model_file": "asthma_copd_risk.joblib",
-      "selected_algorithm": "Random Forest",
-      "total_samples": 47,
-      "train_samples": 37,
-      "test_samples": 10,
+      "selected_algorithm": "Logistic Regression",
+      "total_samples": 240,
+      "train_samples": 192,
+      "test_samples": 48,
       "class_distribution": {
-        "Low": 17,
-        "High": 16,
-        "Medium": 14
+        "Medium": 82,
+        "High": 79,
+        "Low": 79
       },
       "feature_names": [
         "pm2_5",
@@ -1179,28 +1559,29 @@
         "ozone"
       ],
       "dataset_source": "NYC DOHMH Air Quality and Health Impacts (data.cityofnewyork.us/resource/c3uy-2p5r.csv)",
-      "target_definition": "asthma_ed_rate binned at 33rd and 67th percentiles into Low, Medium, and High risk.",
-      "limitations": "Neighborhood annual/seasonal surveillance averages from NYC DOHMH. Individual allergen exposure, smoking, and pre-existing clinical severity are not observed.",
+      "target_definition": "asthma_ed_rate binned at 33rd and 67th percentiles into Low, Medium, and High risk (NO2/O3 converted ppb -> \u00b5g/m\u00b3).",
+      "limitations": "Neighborhood annual/seasonal surveillance averages from NYC DOHMH (pollutants converted to \u00b5g/m\u00b3 to match Open-Meteo). Individual allergen exposure, smoking, and pre-existing clinical severity are not observed.",
       "metrics": {
-        "accuracy": 0.7,
-        "precision_weighted": 0.7167,
-        "recall_weighted": 0.7,
-        "f1_weighted": 0.7,
+        "accuracy": 0.7917,
+        "precision_weighted": 0.7867,
+        "recall_weighted": 0.7917,
+        "f1_weighted": 0.7872,
+        "f1_macro": 0.7872,
         "confusion_matrix": [
           [
-            2,
-            2,
+            13,
+            3,
             0
           ],
           [
-            1,
-            2,
-            0
-          ],
-          [
-            0,
-            0,
+            3,
+            10,
             3
+          ],
+          [
+            0,
+            1,
+            15
           ]
         ],
         "labels": [
@@ -1211,25 +1592,26 @@
       },
       "model_comparison": {
         "Logistic Regression": {
-          "accuracy": 0.6,
-          "precision_weighted": 0.5917,
-          "recall_weighted": 0.6,
-          "f1_weighted": 0.5857,
+          "accuracy": 0.7917,
+          "precision_weighted": 0.7867,
+          "recall_weighted": 0.7917,
+          "f1_weighted": 0.7872,
+          "f1_macro": 0.7872,
           "confusion_matrix": [
             [
-              2,
-              2,
+              13,
+              3,
               0
             ],
             [
-              1,
-              1,
-              1
+              3,
+              10,
+              3
             ],
             [
               0,
-              0,
-              3
+              1,
+              15
             ]
           ],
           "labels": [
@@ -1239,25 +1621,26 @@
           ]
         },
         "Decision Tree": {
-          "accuracy": 0.5,
-          "precision_weighted": 0.5417,
-          "recall_weighted": 0.5,
-          "f1_weighted": 0.5143,
+          "accuracy": 0.7292,
+          "precision_weighted": 0.7222,
+          "recall_weighted": 0.7292,
+          "f1_weighted": 0.7183,
+          "f1_macro": 0.7183,
           "confusion_matrix": [
             [
-              2,
-              2,
+              12,
+              4,
               0
             ],
             [
-              1,
-              1,
-              1
+              3,
+              8,
+              5
             ],
             [
-              0,
               1,
-              2
+              0,
+              15
             ]
           ],
           "labels": [
@@ -1267,25 +1650,26 @@
           ]
         },
         "Random Forest": {
-          "accuracy": 0.7,
-          "precision_weighted": 0.7167,
-          "recall_weighted": 0.7,
-          "f1_weighted": 0.7,
+          "accuracy": 0.6875,
+          "precision_weighted": 0.6842,
+          "recall_weighted": 0.6875,
+          "f1_weighted": 0.6797,
+          "f1_macro": 0.6797,
           "confusion_matrix": [
             [
-              2,
-              2,
+              10,
+              6,
               0
             ],
             [
+              3,
+              8,
+              5
+            ],
+            [
+              0,
               1,
-              2,
-              0
-            ],
-            [
-              0,
-              0,
-              3
+              15
             ]
           ],
           "labels": [
@@ -1295,25 +1679,26 @@
           ]
         },
         "Gradient Boosting": {
-          "accuracy": 0.7,
-          "precision_weighted": 0.6917,
-          "recall_weighted": 0.7,
-          "f1_weighted": 0.6857,
+          "accuracy": 0.6875,
+          "precision_weighted": 0.6842,
+          "recall_weighted": 0.6875,
+          "f1_weighted": 0.6797,
+          "f1_macro": 0.6797,
           "confusion_matrix": [
             [
-              2,
-              1,
-              1
-            ],
-            [
-              1,
-              2,
+              10,
+              6,
               0
             ],
             [
+              3,
+              8,
+              5
+            ],
+            [
               0,
-              0,
-              3
+              1,
+              15
             ]
           ],
           "labels": [
@@ -1327,14 +1712,14 @@
     "Heat-related illness": {
       "slug": "heat_related_illness",
       "model_file": "heat_related_illness.joblib",
-      "selected_algorithm": "Gradient Boosting",
-      "total_samples": 612,
-      "train_samples": 489,
-      "test_samples": 123,
+      "selected_algorithm": "Decision Tree",
+      "total_samples": 765,
+      "train_samples": 612,
+      "test_samples": 153,
       "class_distribution": {
-        "Low": 381,
-        "High": 195,
-        "Medium": 36
+        "Low": 419,
+        "Medium": 186,
+        "High": 160
       },
       "feature_names": [
         "temperature_max_c",
@@ -1349,25 +1734,26 @@
       "target_definition": "Daily HEAT_ED_VISIT_COUNT binned at 33rd and 67th percentiles into Low, Medium, and High risk.",
       "limitations": "Trained on warm-season emergency department heat syndrome counts in New York City. Local urban heat island intensity, air-conditioning access, and occupational exposure vary by region.",
       "metrics": {
-        "accuracy": 0.8211,
-        "precision_weighted": 0.805,
-        "recall_weighted": 0.8211,
-        "f1_weighted": 0.81,
+        "accuracy": 0.634,
+        "precision_weighted": 0.6454,
+        "recall_weighted": 0.634,
+        "f1_weighted": 0.6375,
+        "f1_macro": 0.5934,
         "confusion_matrix": [
           [
-            69,
+            60,
+            22,
+            2
+          ],
+          [
+            14,
+            12,
+            11
+          ],
+          [
             2,
-            6
-          ],
-          [
-            6,
-            1,
-            0
-          ],
-          [
-            8,
-            0,
-            31
+            5,
+            25
           ]
         ],
         "labels": [
@@ -1378,25 +1764,26 @@
       },
       "model_comparison": {
         "Logistic Regression": {
-          "accuracy": 0.6098,
-          "precision_weighted": 0.8331,
-          "recall_weighted": 0.6098,
-          "f1_weighted": 0.6664,
+          "accuracy": 0.6013,
+          "precision_weighted": 0.634,
+          "recall_weighted": 0.6013,
+          "f1_weighted": 0.6097,
+          "f1_macro": 0.5808,
           "confusion_matrix": [
             [
-              36,
-              35,
-              6
+              52,
+              28,
+              4
             ],
             [
-              1,
-              5,
-              1
+              12,
+              14,
+              11
             ],
             [
               3,
-              2,
-              34
+              3,
+              26
             ]
           ],
           "labels": [
@@ -1406,25 +1793,26 @@
           ]
         },
         "Decision Tree": {
-          "accuracy": 0.6585,
-          "precision_weighted": 0.7879,
-          "recall_weighted": 0.6585,
-          "f1_weighted": 0.715,
+          "accuracy": 0.634,
+          "precision_weighted": 0.6454,
+          "recall_weighted": 0.634,
+          "f1_weighted": 0.6375,
+          "f1_macro": 0.5934,
           "confusion_matrix": [
             [
-              52,
+              60,
               22,
-              3
-            ],
-            [
-              4,
-              1,
               2
             ],
             [
-              7,
-              4,
-              28
+              14,
+              12,
+              11
+            ],
+            [
+              2,
+              5,
+              25
             ]
           ],
           "labels": [
@@ -1434,25 +1822,26 @@
           ]
         },
         "Random Forest": {
-          "accuracy": 0.7724,
-          "precision_weighted": 0.7913,
-          "recall_weighted": 0.7724,
-          "f1_weighted": 0.7809,
+          "accuracy": 0.6209,
+          "precision_weighted": 0.616,
+          "recall_weighted": 0.6209,
+          "f1_weighted": 0.6145,
+          "f1_macro": 0.5608,
           "confusion_matrix": [
             [
               61,
-              8,
-              8
+              16,
+              7
             ],
             [
-              6,
-              1,
-              0
+              15,
+              10,
+              12
             ],
             [
-              5,
-              1,
-              33
+              4,
+              4,
+              24
             ]
           ],
           "labels": [
@@ -1462,25 +1851,26 @@
           ]
         },
         "Gradient Boosting": {
-          "accuracy": 0.8211,
-          "precision_weighted": 0.805,
-          "recall_weighted": 0.8211,
-          "f1_weighted": 0.81,
+          "accuracy": 0.6275,
+          "precision_weighted": 0.6358,
+          "recall_weighted": 0.6275,
+          "f1_weighted": 0.6303,
+          "f1_macro": 0.5839,
           "confusion_matrix": [
             [
-              69,
-              2,
+              60,
+              18,
               6
             ],
             [
-              6,
-              1,
-              0
+              14,
+              14,
+              9
             ],
             [
-              8,
-              0,
-              31
+              4,
+              6,
+              22
             ]
           ],
           "labels": [

@@ -6,6 +6,8 @@
   "Acute Diarrheal Diseases": true,
   "Influenza": true,
   "Respiratory Infections": true,
-  "Asthma/COPD risk": false,
+  "COVID-19": true,
+  "RSV": true,
+  "Asthma/COPD risk": true,
   "Heat-related illness": true
 }

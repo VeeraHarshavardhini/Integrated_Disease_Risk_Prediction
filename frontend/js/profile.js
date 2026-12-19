@@ -14,6 +14,7 @@
     }
     banner.className = `status-banner visible ${type}`;
     banner.textContent = msg;
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   const locSelect = document.getElementById("profLocation");
@@ -21,13 +22,18 @@
     .map((l) => `<option value="${l.id}">${escapeHtml(l.display_name)}</option>`)
     .join("");
 
+  function renderTop(user) {
+    document.getElementById("pfAvatar").textContent = (user.full_name || "").trim().charAt(0).toUpperCase();
+    document.getElementById("pfName").textContent = user.full_name;
+    document.getElementById("pfEmail").textContent = user.email;
+  }
+
   function populateProfile(profileRes) {
+    renderTop(profileRes.user);
     document.getElementById("profName").value = profileRes.user.full_name;
     document.getElementById("profEmail").value = profileRes.user.email;
     const prefs = profileRes.preferences || {};
     if (prefs.preferred_location_id) locSelect.value = String(prefs.preferred_location_id);
-    document.getElementById("profThreshold").value = prefs.alert_threshold || "Medium";
-    document.getElementById("profTempUnit").value = prefs.temperature_unit || "C";
     document.getElementById("profEmailNotif").checked = Boolean(prefs.email_notifications);
   }
 
@@ -38,8 +44,6 @@
     const payload = {
       full_name: document.getElementById("profName").value.trim(),
       preferred_location_id: parseInt(locSelect.value, 10) || null,
-      alert_threshold: document.getElementById("profThreshold").value,
-      temperature_unit: document.getElementById("profTempUnit").value,
       email_notifications: document.getElementById("profEmailNotif").checked,
     };
 
@@ -55,6 +59,7 @@
       }
       document.getElementById("headerAvatar").textContent = getInitials(updated.user.full_name);
       document.getElementById("headerUserName").textContent = updated.user.full_name.split(" ")[0];
+      renderTop(updated.user);
       setBanner("Profile and preferences saved successfully.", "success");
     } catch (err) {
       setBanner(err.message, "error");

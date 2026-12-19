@@ -2,7 +2,7 @@
 
 import asyncio
 import time
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 import httpx
 
 NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search"
@@ -18,6 +18,15 @@ _NEARBY_CACHE: Dict[str, Tuple[float, List[Dict[str, Any]]]] = {}
 _CACHE_TTL_SECONDS = 300.0
 _LAST_REQUEST_AT = 0.0
 _RATE_LOCK = asyncio.Lock()
+_HTTP_CLIENT: Optional[httpx.AsyncClient] = None
+
+
+def _get_client() -> httpx.AsyncClient:
+    """Reuse a persistent AsyncClient for connection pooling and faster TLS."""
+    global _HTTP_CLIENT
+    if _HTTP_CLIENT is None or _HTTP_CLIENT.is_closed:
+        _HTTP_CLIENT = httpx.AsyncClient(timeout=8.0)
+    return _HTTP_CLIENT
 
 
 class LocationServiceError(Exception):
@@ -48,13 +57,14 @@ def _extract_area_name(address: Dict[str, Any], fallback: str) -> str:
 async def _search_open_meteo_geocoding(query: str, limit: int = 8) -> List[Dict[str, Any]]:
     """Fast, keyless geocoding via Open-Meteo for cities, towns, and villages worldwide."""
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get(
-                OPEN_METEO_GEOCODING_URL,
-                params={"name": query, "count": max(1, min(limit, 15)), "language": "en", "format": "json"},
-            )
-            resp.raise_for_status()
-            results = resp.json().get("results") or []
+        client = _get_client()
+        resp = await client.get(
+            OPEN_METEO_GEOCODING_URL,
+            params={"name": query, "count": max(1, min(limit, 15)), "language": "en", "format": "json"},
+            timeout=5.0,
+        )
+        resp.raise_for_status()
+        results = resp.json().get("results") or []
     except (httpx.HTTPError, ValueError):
         return []
 
@@ -78,26 +88,11 @@ async def _search_open_meteo_geocoding(query: str, limit: int = 8) -> List[Dict[
     return items
 
 
-async def search_locations_nominatim(query: str, limit: int = 8) -> List[Dict[str, Any]]:
-    """Search every city, town, and local area using Open-Meteo Geocoding + Nominatim OSM."""
+async def _search_nominatim(query: str, limit: int = 8) -> List[Dict[str, Any]]:
+    """Search local neighborhoods/areas via Nominatim OSM with rate limiting."""
     global _LAST_REQUEST_AT
-    cleaned = query.strip()
-    if len(cleaned) < 2:
-        return []
-
-    cache_key = f"{cleaned.lower()}::{limit}"
-    now = time.monotonic()
-    cached = _SEARCH_CACHE.get(cache_key)
-    if cached and cached[0] > now:
-        return cached[1]
-
-    # 1. Fast Open-Meteo city/town/village search (great for Indian towns & districts)
-    om_results = await _search_open_meteo_geocoding(cleaned, limit=limit)
-
-    # 2. Nominatim search (great for local neighborhoods/areas like "Benz Circle, Vijayawada")
-    nom_results: List[Dict[str, Any]] = []
     params = {
-        "q": cleaned,
+        "q": query,
         "format": "jsonv2",
         "addressdetails": 1,
         "limit": max(1, min(limit, 10)),
@@ -109,15 +104,16 @@ async def search_locations_nominatim(query: str, limit: int = 8) -> List[Dict[st
         if elapsed < 1.05:
             await asyncio.sleep(1.05 - elapsed)
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                response = await client.get(NOMINATIM_SEARCH_URL, params=params, headers=headers)
-                response.raise_for_status()
-                raw_results = response.json()
+            client = _get_client()
+            response = await client.get(NOMINATIM_SEARCH_URL, params=params, headers=headers, timeout=4.5)
+            response.raise_for_status()
+            raw_results = response.json()
         except (httpx.HTTPError, ValueError):
             raw_results = []
         finally:
             _LAST_REQUEST_AT = time.monotonic()
 
+    nom_results: List[Dict[str, Any]] = []
     for item in raw_results:
         address = item.get("address") or {}
         fallback = item.get("name") or item.get("display_name", "").split(",")[0]
@@ -131,6 +127,26 @@ async def search_locations_nominatim(query: str, limit: int = 8) -> List[Dict[st
             "state": address.get("state") or address.get("region"),
             "source": "nominatim",
         })
+    return nom_results
+
+
+async def search_locations_nominatim(query: str, limit: int = 8) -> List[Dict[str, Any]]:
+    """Search every city, town, and local area using Open-Meteo Geocoding + Nominatim OSM in parallel."""
+    cleaned = query.strip()
+    if len(cleaned) < 2:
+        return []
+
+    cache_key = f"{cleaned.lower()}::{limit}"
+    now = time.monotonic()
+    cached = _SEARCH_CACHE.get(cache_key)
+    if cached and cached[0] > now:
+        return cached[1]
+
+    # Run fast Open-Meteo Geocoding and Nominatim OSM concurrently
+    om_results, nom_results = await asyncio.gather(
+        _search_open_meteo_geocoding(cleaned, limit=limit),
+        _search_nominatim(cleaned, limit=limit),
+    )
 
     # Merge and deduplicate close coordinates (~300m)
     merged: List[Dict[str, Any]] = []
@@ -173,10 +189,10 @@ async def reverse_geocode_nominatim(latitude: float, longitude: float) -> Dict[s
         if elapsed < 1.05:
             await asyncio.sleep(1.05 - elapsed)
         try:
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                response = await client.get(NOMINATIM_REVERSE_URL, params=params, headers=headers)
-                response.raise_for_status()
-                raw = response.json()
+            client = _get_client()
+            response = await client.get(NOMINATIM_REVERSE_URL, params=params, headers=headers, timeout=6.0)
+            response.raise_for_status()
+            raw = response.json()
         except (httpx.HTTPError, ValueError):
             raw = {}
         finally:

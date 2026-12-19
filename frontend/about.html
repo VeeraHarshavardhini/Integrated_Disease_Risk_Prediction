@@ -4,7 +4,57 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>About Project — Integrated Disease Risk Prediction</title>
-  <link rel="stylesheet" href="/css/styles.css?v=9" />
+  <link rel="stylesheet" href="/css/styles.css?v=13" />
+  <style>
+    .about-hero{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:center;background:linear-gradient(135deg,#E4F4EE 0%,#F3FAF7 55%,#EAF6FD 100%);}
+    .about-hero h1{margin:8px 0 12px;font-size:2.1rem;line-height:1.25;color:var(--ink);}
+    .about-hero p{color:var(--muted);line-height:1.7;margin:0 0 16px;font-size:1.08rem;}
+    .eyebrow{display:inline-block;font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-dark);background:#fff;border:1px solid var(--line);padding:4px 10px;border-radius:999px;}
+    .chip-row{display:flex;flex-wrap:wrap;gap:8px;}
+    .chip{font-size:.88rem;font-weight:600;padding:5px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink);}
+    .about-art{width:100%;height:auto;display:block;}
+    .sec-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+    .sec-num{width:42px;height:42px;font-size:1.1rem;border-radius:10px;background:var(--brand);color:#fff;font-weight:700;display:grid;place-items:center;flex:none;}
+    .sec-head h2{margin:0;font-size:1.45rem;color:var(--ink);}
+    .split{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center;}
+    .split p,.about-list li{color:var(--muted);line-height:1.75;font-size:1.06rem;}
+    .about-list{margin:10px 0 0;padding-left:18px;}
+    .mini-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px;}
+    .mini{padding:18px;border:1px solid var(--line);border-radius:var(--radius-sm);background:#fff;}
+    .mini svg{display:block;margin-bottom:8px;}
+    .mini h3{margin:0 0 6px;font-size:1.05rem;color:var(--ink);}
+    .mini p{margin:0;font-size:.95rem;color:var(--muted);line-height:1.55;}
+    .flow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:6px;}
+    .flow-step{position:relative;padding:20px 14px;border:1px solid var(--line);border-radius:var(--radius-sm);background:#fff;text-align:center;}
+    .flow-step:not(:last-child)::after{content:"→";position:absolute;right:-13px;top:50%;transform:translateY(-50%);color:var(--brand);font-weight:700;font-size:1.1rem;z-index:2;}
+    .flow-ico{width:52px;height:52px;margin:0 auto 8px;border-radius:14px;background:var(--brand-soft);display:grid;place-items:center;}
+    .flow-step b{display:block;font-size:1.02rem;color:var(--ink);margin-bottom:4px;}
+    .flow-step span{font-size:.9rem;color:var(--muted);line-height:1.5;display:block;}
+    .step-tag{font-size:.78rem;font-weight:700;color:var(--brand-dark);letter-spacing:.06em;}
+    .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:16px;font-size:.92rem;color:var(--muted);}
+    .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle;}
+    .tech-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:6px;}
+    .tech{padding:16px;border:1px solid var(--line);border-radius:var(--radius-sm);background:#fff;font-size:.92rem;color:var(--muted);}
+    .tech b{display:block;color:var(--ink);margin-bottom:2px;}
+    .about-main{display:flex;flex-direction:column;gap:20px;max-width:1400px;width:100%;margin:0 auto;}
+    .about-main .card{padding:30px 34px;}
+    .sec-head{padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:18px;}
+    .split p{margin:0 0 12px;}
+    .about-list{display:flex;flex-direction:column;gap:6px;list-style:none;padding:0;}
+    .about-list li{position:relative;padding-left:22px;}
+    .about-list li::before{content:"";position:absolute;left:0;top:.55em;width:9px;height:9px;border-radius:50%;background:var(--brand);}
+    .about-art{max-width:480px;margin:0 auto;}
+    .mini,.flow-step,.tech{box-shadow:0 1px 2px rgba(27,43,58,.04);}
+    .flow-step{display:flex;flex-direction:column;align-items:center;}
+    .tech-grid{grid-template-columns:repeat(5,1fr);}
+    .tech-title{margin:24px 0 12px;font-size:1.15rem;color:var(--ink);}
+    @media (max-width:900px){.tech-grid{grid-template-columns:repeat(2,1fr);}.about-main .card{padding:18px;}}
+    @media (max-width:900px){
+      .about-hero,.split{grid-template-columns:1fr;}
+      .flow{grid-template-columns:1fr;}
+      .flow-step:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-16px;transform:translateX(50%);}
+    }
+  </style>
 </head>
 <body>
   <div class="app-shell">
@@ -13,120 +63,225 @@
     <div class="main-wrapper">
       <header id="headerMount"></header>
 
-      <main style="display:flex;flex-direction:column;gap:18px;">
-        <section class="card">
-          <span class="badge badge-neutral" style="margin-bottom:10px;">Final-Year B.Tech Project</span>
-          <h1 class="card-title" style="font-size:1.35rem;margin-bottom:8px;">
-            Integrated Disease Risk Prediction and Early Warning System Using Climate, Environmental and Epidemiological Data
-          </h1>
-          <p style="color:#475569;font-size:0.92rem;">
-            An academic public-health decision-support web platform integrating live meteorological forecasts, air quality indices, and public epidemiological surveillance datasets to predict location-specific disease risk levels and generate early warnings.
-          </p>
-        </section>
+      <main class="about-main">
 
-        <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;">
-          <div class="card">
-            <h2 class="card-title" style="margin-bottom:8px;">Problem Statement</h2>
-            <p style="font-size:0.88rem;color:#475569;">
-              Climate-sensitive diseases such as Dengue, Malaria, Influenza, Asthma/COPD exacerbations, and Heat-related illnesses fluctuate rapidly with temperature, humidity, rainfall, and air pollution. Fragmented weather portals and delayed epidemiological reports make proactive risk assessment difficult for communities and public health planners.
-            </p>
-          </div>
-          <div class="card">
-            <h2 class="card-title" style="margin-bottom:8px;">Existing vs. Proposed System</h2>
-            <p style="font-size:0.88rem;color:#475569;margin-bottom:8px;">
-              <strong>Existing System:</strong> Weather forecasts, air quality monitors, and disease surveillance reports live in separate silos without unified risk classification or automated early-warning histories.
-            </p>
-            <p style="font-size:0.88rem;color:#475569;">
-              <strong>Proposed System:</strong> A unified FastAPI + Scikit-learn web application that ingests live Open-Meteo Weather/Air Quality APIs, geocodes via OpenStreetMap Nominatim, checks local HMIS CSV data, predicts risk via trained ML models, and records alerts &amp; history in SQLite.
-            </p>
-          </div>
-        </section>
-
-        <section class="card">
-          <h2 class="card-title" style="margin-bottom:12px;">System Workflow Architecture</h2>
-          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;background:#F6F9FE;border-radius:14px;border:1px solid #E3ECF7;font-size:0.9rem;font-weight:600;text-align:center;">
-            <div class="badge badge-neutral" style="padding:8px 18px;">Climate Data + Environmental Data + Epidemiological Data</div>
-            <div>↓</div>
-            <div class="pill-btn">Data Collection (Open-Meteo Weather &amp; Air Quality + Nominatim + Public/HMIS Datasets)</div>
-            <div>↓</div>
-            <div class="pill-btn">Data Preprocessing (Cleaning, Median Imputation, Standard Scaling)</div>
-            <div>↓</div>
-            <div class="pill-btn">Feature Extraction (Disease-Specific Climate &amp; Pollutant Indicators)</div>
-            <div>↓</div>
-            <div class="pill-btn">Machine Learning Model (Logistic Regression, Decision Tree, Random Forest, Gradient Boosting)</div>
-            <div>↓</div>
-            <div class="pill-btn">Disease Risk Classification (Low / Medium / High)</div>
-            <div>↓</div>
-            <div class="pill-btn">Early Warning Generation &amp; SQLite Persistence</div>
-            <div>↓</div>
-            <div class="badge badge-low" style="padding:8px 18px;">User Dashboard &amp; Preventive Advisories</div>
-          </div>
-        </section>
-
-        <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;">
-          <div class="card">
-            <h2 class="card-title" style="margin-bottom:10px;">Objectives &amp; Technologies Used</h2>
-            <ul style="padding-left:18px;font-size:0.87rem;color:#475569;display:flex;flex-direction:column;gap:6px;">
-              <li><strong>Frontend:</strong> HTML5, CSS3, Vanilla JavaScript, Chart.js</li>
-              <li><strong>Backend:</strong> Python, FastAPI, REST APIs, Pydantic, JWT/bcrypt auth</li>
-              <li><strong>Machine Learning:</strong> Scikit-learn, Pandas, NumPy, Joblib</li>
-              <li><strong>Database:</strong> SQLite with SQLAlchemy ORM</li>
-              <li><strong>External APIs:</strong> Open-Meteo Weather, Open-Meteo Air Quality, Nominatim OpenStreetMap</li>
-            </ul>
-          </div>
-
-          <div class="card">
-            <h2 class="card-title" style="margin-bottom:10px;">Public Datasets &amp; ML Methodology</h2>
-            <ul style="padding-left:18px;font-size:0.87rem;color:#475569;display:flex;flex-direction:column;gap:6px;">
-              <li><strong>Dengue:</strong> DengAI (NOAA/CDC San Juan &amp; Iquitos weekly records)</li>
-              <li><strong>Malaria, Chikungunya, Cholera &amp; Acute Diarrheal Diseases:</strong> EpiClim All-India Weekly District Dataset (Zenodo 14580510)</li>
-              <li><strong>Influenza:</strong> CDC FluView ILINet (CMU Delphi) + Open-Meteo Archive</li>
-              <li><strong>Respiratory Infections:</strong> CDC NSSP Respiratory ED Visits (data.cdc.gov) + Open-Meteo Archive</li>
-              <li><strong>Asthma/COPD:</strong> NYC DOHMH Air Quality &amp; Health Impacts (Socrata CSV)</li>
-              <li><strong>Heat Illness:</strong> NYC DOHMH Heat Syndrome ED Surveillance + Open-Meteo Archive</li>
-              <li><strong>HMIS Integration:</strong> Optional local Data.gov.in HMIS CSV matching in <code>datasets/hmis/</code></li>
-            </ul>
-          </div>
-        </section>
-
-        <section class="card">
-          <h2 class="card-title" style="margin-bottom:10px;">Live Trained Model Comparison &amp; Limitations</h2>
-          <div id="aboutMetricsBox" class="table-wrap" style="margin-bottom:16px;">
-            <div class="empty-state">Loading trained model metrics...</div>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;">
-            <div class="disease-card">
-              <strong style="color:#2E9D75;">Advantages</strong>
-              <ul style="padding-left:18px;font-size:0.84rem;color:#475569;">
-                <li>Zero paid API keys required; uses open scientific APIs.</li>
-                <li>Transparent model explanations and feature weights.</li>
-                <li>Persistent SQLite audit trail of predictions and alerts.</li>
-              </ul>
-            </div>
-            <div class="disease-card">
-              <strong style="color:#D9534F;">Limitations</strong>
-              <ul style="padding-left:18px;font-size:0.84rem;color:#475569;">
-                <li>Environmental suitability does not confirm clinical disease outbreaks.</li>
-                <li>Real-time local hospital case feeds are unavailable unless local HMIS CSVs are supplied.</li>
-                <li>Cross-region generalization varies when models are trained on specific regional cohorts.</li>
-              </ul>
-            </div>
-            <div class="disease-card">
-              <strong style="color:#2165A5;">Future Scope</strong>
-              <ul style="padding-left:18px;font-size:0.84rem;color:#475569;">
-                <li>Automated live Data.gov.in / IDSP district surveillance ingestion.</li>
-                <li>Spatial heatmaps using GeoJSON ward-level boundaries.</li>
-                <li>Multi-week lagged time-series forecasting (LSTM / Prophet).</li>
-              </ul>
+        <!-- HERO -->
+        <section class="card about-hero">
+          <div>
+            <span class="eyebrow">About Project</span>
+            <h1>Integrated Disease Risk Prediction and Early Warning System</h1>
+            <p>Using climate, environmental and epidemiological data to estimate disease risk for your location and warn you before an outbreak-prone situation develops.</p>
+            <div class="chip-row">
+              <span class="chip">Weather</span>
+              <span class="chip">Air Quality</span>
+              <span class="chip">HMIS Health Data</span>
+              <span class="chip">Machine Learning</span>
+              <span class="chip">Early Alerts</span>
             </div>
           </div>
+          <!-- Hero illustration -->
+          <svg class="about-art" viewBox="0 0 420 300" role="img" aria-label="Map pin with weather and health pulse">
+            <defs>
+              <linearGradient id="gHero" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1F8A70"/><stop offset="1" stop-color="#0EA5E9"/></linearGradient>
+            </defs>
+            <ellipse cx="210" cy="262" rx="150" ry="16" fill="#1F8A70" opacity=".12"/>
+            <circle cx="210" cy="140" r="112" fill="#fff" opacity=".7"/>
+            <circle cx="210" cy="140" r="84" fill="none" stroke="#1F8A70" stroke-width="1.5" stroke-dasharray="4 6" opacity=".5"/>
+            <circle cx="210" cy="140" r="56" fill="none" stroke="#0EA5E9" stroke-width="1.5" stroke-dasharray="4 6" opacity=".5"/>
+            <!-- pin -->
+            <path d="M210 70c-27 0-48 21-48 47 0 35 48 82 48 82s48-47 48-82c0-26-21-47-48-47z" fill="url(#gHero)"/>
+            <circle cx="210" cy="117" r="30" fill="#fff"/>
+            <path d="M190 117h12l6-14 9 28 7-14h8" fill="none" stroke="#1F8A70" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- cloud card -->
+            <g transform="translate(40 50)">
+              <rect width="96" height="62" rx="14" fill="#fff" stroke="#E3EAF0"/>
+              <path d="M30 42h34a9 9 0 0 0 1-18 13 13 0 0 0-25-3 10 10 0 0 0-10 21z" fill="#BFE3F6"/>
+              <text x="48" y="16" font-size="9" font-weight="700" fill="#64748B" text-anchor="middle">TEMP · HUMIDITY</text>
+            </g>
+            <!-- AQI card -->
+            <g transform="translate(290 40)">
+              <rect width="96" height="62" rx="14" fill="#fff" stroke="#E3EAF0"/>
+              <text x="48" y="16" font-size="9" font-weight="700" fill="#64748B" text-anchor="middle">AIR QUALITY</text>
+              <rect x="14" y="30" width="68" height="8" rx="4" fill="#E3EAF0"/>
+              <rect x="14" y="30" width="28" height="8" rx="4" fill="#2E9D75"/>
+              <rect x="42" y="30" width="20" height="8" rx="0" fill="#E2A12B"/>
+              <text x="48" y="54" font-size="10" font-weight="700" fill="#1B2B3A" text-anchor="middle">AQI</text>
+            </g>
+            <!-- alert card -->
+            <g transform="translate(270 190)">
+              <rect width="120" height="56" rx="14" fill="#fff" stroke="#E3EAF0"/>
+              <circle cx="26" cy="28" r="12" fill="#FCE8E7"/>
+              <path d="M26 21v8M26 33v.5" stroke="#D9534F" stroke-width="2.5" stroke-linecap="round"/>
+              <text x="46" y="25" font-size="10" font-weight="700" fill="#1B2B3A">Early Warning</text>
+              <text x="46" y="40" font-size="9" fill="#64748B">Risk: High · 7-day</text>
+            </g>
+            <!-- chart card -->
+            <g transform="translate(30 185)">
+              <rect width="110" height="62" rx="14" fill="#fff" stroke="#E3EAF0"/>
+              <rect x="16" y="32" width="12" height="18" rx="3" fill="#BFE3D8"/>
+              <rect x="34" y="24" width="12" height="26" rx="3" fill="#7CC7AE"/>
+              <rect x="52" y="16" width="12" height="34" rx="3" fill="#1F8A70"/>
+              <rect x="70" y="26" width="12" height="24" rx="3" fill="#7CC7AE"/>
+              <text x="96" y="52" font-size="8" fill="#64748B" text-anchor="end">ML</text>
+            </g>
+          </svg>
         </section>
+
+        <!-- 1. WHAT IS THIS PROJECT -->
+        <section class="card">
+          <div class="sec-head"><div class="sec-num">1</div><h2>What is This Project?</h2></div>
+          <div class="split">
+            <div>
+              <p>This is a public-health decision-support web application that predicts the risk of climate-sensitive and seasonal diseases such as dengue, malaria, chikungunya, cholera, influenza and respiratory illness for a chosen location.</p>
+              <p>It combines <strong>live weather</strong>, <strong>air quality</strong>, <strong>location data</strong> and <strong>district-level HMIS health records</strong>, runs them through trained machine learning models, and shows the result as an easy dashboard with alerts.</p>
+              <ul class="about-list">
+                <li>Search any city or use your live location</li>
+                <li>Today and 7-day disease risk (Low / Medium / High)</li>
+                <li>Automatic alerts and saved prediction history</li>
+              </ul>
+            </div>
+            <svg class="about-art" viewBox="0 0 380 240" role="img" aria-label="Dashboard overview illustration">
+              <rect x="10" y="10" width="360" height="220" rx="18" fill="#fff" stroke="#E3EAF0"/>
+              <rect x="10" y="10" width="360" height="34" rx="18" fill="#E4F4EE"/>
+              <rect x="10" y="30" width="360" height="14" fill="#E4F4EE"/>
+              <circle cx="32" cy="27" r="5" fill="#D9534F"/><circle cx="48" cy="27" r="5" fill="#E2A12B"/><circle cx="64" cy="27" r="5" fill="#2E9D75"/>
+              <rect x="24" y="58" width="80" height="160" rx="10" fill="#F3F7F6"/>
+              <rect x="34" y="70" width="60" height="8" rx="4" fill="#1F8A70"/>
+              <rect x="34" y="90" width="50" height="8" rx="4" fill="#D5E0DB"/>
+              <rect x="34" y="110" width="56" height="8" rx="4" fill="#D5E0DB"/>
+              <rect x="34" y="130" width="44" height="8" rx="4" fill="#D5E0DB"/>
+              <g>
+                <rect x="116" y="58" width="76" height="52" rx="10" fill="#E3F5EE"/><text x="128" y="78" font-size="9" fill="#64748B">Dengue</text><text x="128" y="98" font-size="14" font-weight="700" fill="#2E9D75">Low</text>
+                <rect x="200" y="58" width="76" height="52" rx="10" fill="#FDF3DC"/><text x="212" y="78" font-size="9" fill="#64748B">Influenza</text><text x="212" y="98" font-size="14" font-weight="700" fill="#E2A12B">Medium</text>
+                <rect x="284" y="58" width="76" height="52" rx="10" fill="#FCE8E7"/><text x="296" y="78" font-size="9" fill="#64748B">Heat illness</text><text x="296" y="98" font-size="14" font-weight="700" fill="#D9534F">High</text>
+              </g>
+              <rect x="116" y="122" width="244" height="96" rx="10" fill="#F8FBFA" stroke="#E3EAF0"/>
+              <polyline points="128,198 160,176 192,184 224,152 256,162 288,138 320,148 348,132" fill="none" stroke="#1F8A70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="128,204 160,196 192,198 224,184 256,188 288,172 320,178 348,168" fill="none" stroke="#0EA5E9" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </section>
+
+        <!-- 2. WHY IMPORTANT -->
+        <section class="card">
+          <div class="sec-head"><div class="sec-num">2</div><h2>Why is Disease Risk Prediction Important?</h2></div>
+          <p style="color:var(--muted);line-height:1.75;margin:0;font-size:1.06rem;">Many diseases rise and fall with weather and pollution. Warm, humid and rainy conditions help mosquitoes breed, contaminated water spreads cholera and diarrhoea, and poor air quality triggers asthma and respiratory infections. Knowing the risk early gives people and health workers time to prepare instead of reacting after cases appear.</p>
+          <div class="mini-grid">
+            <div class="mini">
+              <svg width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="12" fill="#E3F5EE"/><path d="M13 27c0-5 4-9 9-9s9 4 9 9" fill="none" stroke="#1F8A70" stroke-width="2.5" stroke-linecap="round"/><circle cx="22" cy="15" r="3" fill="#1F8A70"/><path d="M14 31h16M17 35h10" stroke="#0EA5E9" stroke-width="2.5" stroke-linecap="round"/></svg>
+              <h3>Climate drives outbreaks</h3>
+              <p>Temperature, rainfall and humidity strongly influence vector-borne and water-borne diseases.</p>
+            </div>
+            <div class="mini">
+              <svg width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="12" fill="#E5F4FC"/><path d="M12 24h20a5 5 0 0 0 0-10 7 7 0 0 0-13-1 6 6 0 0 0-7 11z" fill="#0EA5E9" opacity=".25"/><path d="M12 31h14M16 36h14" stroke="#0EA5E9" stroke-width="2.5" stroke-linecap="round"/></svg>
+              <h3>Air quality affects lungs</h3>
+              <p>High PM2.5 and pollutants worsen asthma, COPD and respiratory infections.</p>
+            </div>
+            <div class="mini">
+              <svg width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="12" fill="#FDF3DC"/><circle cx="22" cy="22" r="9" fill="none" stroke="#E2A12B" stroke-width="2.5"/><path d="M22 17v5l3 3" fill="none" stroke="#E2A12B" stroke-width="2.5" stroke-linecap="round"/></svg>
+              <h3>Early action saves time</h3>
+              <p>A warning days ahead allows awareness drives, vector control, clean-water measures and stocking supplies.</p>
+            </div>
+            <div class="mini">
+              <svg width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="12" fill="#FCE8E7"/><path d="M22 11c-5 0-9 4-9 9 0 7 9 14 9 14s9-7 9-14c0-5-4-9-9-9z" fill="#D9534F" opacity=".25"/><path d="M17 20h4l2-4 2 8 2-4h2" fill="none" stroke="#D9534F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <h3>Protects vulnerable groups</h3>
+              <p>Children, elderly people and those with chronic illness benefit most from timely precautions.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. HOW IT WORKS -->
+        <section class="card">
+          <div class="sec-head"><div class="sec-num">3</div><h2>How Does the System Work?</h2></div>
+          <div class="flow">
+            <div class="flow-step">
+              <div class="flow-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1F8A70" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
+              <div class="step-tag">STEP 1</div><b>Select Location</b>
+              <span>Search a city (Nominatim / OpenStreetMap) or use live location.</span>
+            </div>
+            <div class="flow-step">
+              <div class="flow-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1F8A70" stroke-width="2" stroke-linecap="round"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 0 1 0 9z"/></svg></div>
+              <div class="step-tag">STEP 2</div><b>Collect Data</b>
+              <span>Open-Meteo weather and air quality, plus HMIS district records.</span>
+            </div>
+            <div class="flow-step">
+              <div class="flow-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1F8A70" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg></div>
+              <div class="step-tag">STEP 3</div><b>Preprocess</b>
+              <span>Clean the data and align it into model-ready features.</span>
+            </div>
+            <div class="flow-step">
+              <div class="flow-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1F8A70" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="9" r="2"/><circle cx="19" cy="15" r="2"/><path d="M7 6l3 5M7 18l3-5M14 12l3-2M14 12l3 2"/></svg></div>
+              <div class="step-tag">STEP 4</div><b>ML Prediction</b>
+              <span>Disease-specific scikit-learn models estimate the risk level.</span>
+            </div>
+            <div class="flow-step">
+              <div class="flow-ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1F8A70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></div>
+              <div class="step-tag">STEP 5</div><b>Risk &amp; Alerts</b>
+              <span>Show Low/Medium/High risk, contributing factors, tips and alerts.</span>
+            </div>
+          </div>
+          <div class="legend">
+            <span><i style="background:#2E9D75"></i>Low risk</span>
+            <span><i style="background:#E2A12B"></i>Medium risk</span>
+            <span><i style="background:#D9534F"></i>High risk</span>
+          </div>
+          <h3 class="tech-title">Technology Used</h3>
+          <div class="tech-grid">
+            <div class="tech"><b>Frontend</b>HTML, CSS, JavaScript, Chart.js</div>
+            <div class="tech"><b>Backend</b>Python, FastAPI, JWT auth</div>
+            <div class="tech"><b>ML</b>scikit-learn, Pandas, NumPy</div>
+            <div class="tech"><b>Database</b>SQLite</div>
+            <div class="tech"><b>Data sources</b>Open-Meteo, Nominatim, data.gov.in HMIS</div>
+          </div>
+        </section>
+
+        <!-- 4. MAIN PURPOSE -->
+        <section class="card">
+          <div class="sec-head"><div class="sec-num">4</div><h2>What is the Main Purpose of This System?</h2></div>
+          <div class="split">
+            <svg class="about-art" viewBox="0 0 380 240" role="img" aria-label="Shield with health cross and alert bell">
+              <circle cx="190" cy="120" r="100" fill="#E4F4EE"/>
+              <path d="M190 40l70 24v52c0 46-30 76-70 92-40-16-70-46-70-92V64z" fill="#fff" stroke="#1F8A70" stroke-width="3"/>
+              <path d="M190 88v56M162 116h56" stroke="#1F8A70" stroke-width="12" stroke-linecap="round"/>
+              <g transform="translate(262 60)">
+                <circle r="26" fill="#FDF3DC" stroke="#E2A12B" stroke-width="2"/>
+                <path d="M-9 6h18l-2-3v-8a7 7 0 0 0-14 0v8z" fill="#E2A12B"/>
+                <path d="M-3 9a3 3 0 0 0 6 0" fill="none" stroke="#E2A12B" stroke-width="2"/>
+              </g>
+              <g transform="translate(108 62)">
+                <circle r="24" fill="#E5F4FC" stroke="#0EA5E9" stroke-width="2"/>
+                <path d="M-10 4h20a5 5 0 0 0 0-10 7 7 0 0 0-13-1 6 6 0 0 0-7 11z" fill="#0EA5E9" opacity=".5"/>
+              </g>
+              <g transform="translate(96 188)">
+                <circle r="22" fill="#fff" stroke="#E3EAF0"/>
+                <circle r="9" fill="none" stroke="#1F8A70" stroke-width="2.5"/><path d="M0-5v5l3 3" stroke="#1F8A70" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+              </g>
+              <g transform="translate(276 186)">
+                <circle r="22" fill="#fff" stroke="#E3EAF0"/>
+                <path d="M-9 8l5-7 4 4 6-9" fill="none" stroke="#1F8A70" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+            </svg>
+            <div>
+              <p>The main purpose is to turn environmental and health data into <strong>early, location-specific awareness</strong> so that individuals, communities and health authorities can take preventive action before disease risk peaks.</p>
+              <ul class="about-list">
+                <li><strong>Integrate</strong> weather, air quality and epidemiological data in one place</li>
+                <li><strong>Predict</strong> disease-specific risk using trained ML models</li>
+                <li><strong>Warn</strong> users early with alerts and 7-day outlooks</li>
+                <li><strong>Guide</strong> people with clear precautions and recommendations</li>
+              </ul>
+              <div class="status-banner is-info" style="display:block;margin-top:16px;font-size:.95rem;">
+                <strong>Medical disclaimer:</strong> Predictions are based on environmental and epidemiological data and are not a substitute for professional medical advice.
+              </div>
+            </div>
+          </div>
+        </section>
+
       </main>
     </div>
   </div>
 
-  <script src="/js/api.js"></script>
-  <script src="/js/layout.js"></script>
-  <script src="/js/about.js"></script>
+  <script src="/js/api.js?v=12"></script>
+  <script src="/js/layout.js?v=12"></script>
+  <script>initAuthenticatedShell("about");</script>
 </body>
 </html>

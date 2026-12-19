@@ -19,6 +19,14 @@
               <td colspan="4" style="color:#64748B;">Run dataset download and model training scripts to generate evaluation metrics.</td>
             </tr>`;
         }
+        if (info.is_advisory || !info.metrics) {
+          return `
+            <tr>
+              <td><strong>${escapeHtml(disease)}</strong></td>
+              <td>${escapeHtml(info.selected_algorithm || "Surveillance Rules")}</td>
+              <td colspan="4" style="color:#64748B;">${escapeHtml(info.limitations || "Environmental & HMIS advisory rules (Non-ML).")}</td>
+            </tr>`;
+        }
         const m = info.metrics;
         return `
           <tr>

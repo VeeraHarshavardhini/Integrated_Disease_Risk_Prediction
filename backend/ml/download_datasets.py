@@ -162,9 +162,9 @@ def download_influenza_dataset() -> bool:
 
 def download_asthma_air_quality_dataset() -> bool:
     """Download NYC Open Data Air Quality & Health Impacts CSV (Socrata endpoint)."""
-    url = "https://data.cityofnewyork.us/resource/c3uy-2p5r.csv?$limit=10000"
+    url = "https://data.cityofnewyork.us/resource/c3uy-2p5r.csv?$limit=50000"
     dest = RAW_DATA_DIR / "nyc_air_quality_asthma.csv"
-    return _download_file(url, dest, timeout=60)
+    return _download_file(url, dest, timeout=90)
 
 
 def download_heat_illness_dataset() -> bool:
@@ -180,15 +180,19 @@ def download_heat_illness_dataset() -> bool:
     frames: List[pd.DataFrame] = []
     for path in (supp_path, live_path):
         if path.exists():
-            frames.append(pd.read_csv(path))
-    heat_df = pd.concat(frames, ignore_index=True)
-    heat_df.columns = [c.strip().upper() for c in heat_df.columns]
-    if "END_DATE" not in heat_df.columns:
-        print("  [WARN] Unexpected columns in NYC heat dataset.")
+            part = pd.read_csv(path)
+            part.columns = [c.strip().upper() for c in part.columns]
+            if "END_DATE" not in part.columns:
+                print(f"  [WARN] Unexpected columns in {path.name}: {list(part.columns)}")
+                continue
+            # Parse dates per file because supp CSV uses M/D/YYYY while live CSV uses YYYY-MM-DD
+            part["END_DATE"] = pd.to_datetime(part["END_DATE"], format="mixed", errors="coerce")
+            frames.append(part)
+    if not frames:
+        print("  [WARN] No valid NYC heat dataset files could be loaded.")
         return False
-
-    heat_df["END_DATE"] = pd.to_datetime(heat_df["END_DATE"], errors="coerce")
-    heat_df = heat_df.dropna(subset=["END_DATE"]).drop_duplicates(subset=["END_DATE"]).sort_values("END_DATE")
+    heat_df = pd.concat(frames, ignore_index=True)
+    heat_df = heat_df.dropna(subset=["END_DATE"]).drop_duplicates(subset=["END_DATE"], keep="last").sort_values("END_DATE")
 
     start_date = heat_df["END_DATE"].min().strftime("%Y-%m-%d")
     end_date = heat_df["END_DATE"].max().strftime("%Y-%m-%d")
@@ -223,41 +227,32 @@ def download_heat_illness_dataset() -> bool:
     return True
 
 
-def download_respiratory_infections_dataset() -> bool:
-    """Fetch CDC NSSP Respiratory ED visits (vutn-jzwm.csv) and pair with Open-Meteo Archive weather."""
-    print("Fetching CDC NSSP Respiratory ED Visits dataset...")
-    url = "https://data.cdc.gov/resource/vutn-jzwm.csv?$limit=50000"
-    try:
-        resp = requests.get(url, headers=HEADERS, timeout=60)
-        resp.raise_for_status()
-        raw_path = RAW_DATA_DIR / "cdc_nssp_raw.csv"
-        raw_path.write_bytes(resp.content)
-        nssp_df = pd.read_csv(raw_path)
-    except (requests.RequestException, ValueError) as exc:
-        print(f"  [WARN] CDC NSSP fetch failed: {exc}")
-        return False
-
-    if nssp_df.empty or "week_end" not in nssp_df.columns or "percent_visits" not in nssp_df.columns:
-        print("  [WARN] Unexpected columns in CDC NSSP CSV.")
-        return False
-
-    # Use national United States aggregate (and Combined pathogen if available, else sum across pathogens)
-    if "geography" in nssp_df.columns:
-        us_rows = nssp_df[nssp_df["geography"].astype(str).str.lower().str.contains("united states", na=False)]
+def _build_nssp_pathogen_weather(
+    raw_nssp: pd.DataFrame,
+    weekly_weather: pd.DataFrame,
+    pathogen_keyword: str,
+    dest_filename: str,
+) -> bool:
+    """Filter CDC NSSP rows for one pathogen, merge with weekly weather, and save CSV."""
+    df = raw_nssp.copy()
+    if "geography" in df.columns:
+        us_rows = df[df["geography"].astype(str).str.lower().str.contains("united states", na=False)]
         if not us_rows.empty:
-            nssp_df = us_rows.copy()
+            df = us_rows.copy()
 
-    if "pathogen" in nssp_df.columns:
-        comb = nssp_df[nssp_df["pathogen"].astype(str).str.lower().str.contains("combined", na=False)]
-        if not comb.empty:
-            nssp_df = comb.copy()
+    if "pathogen" in df.columns:
+        matched = df[df["pathogen"].astype(str).str.lower().str.contains(pathogen_keyword, na=False, regex=False)]
+        if not matched.empty:
+            df = matched.copy()
+        elif pathogen_keyword != "combined":
+            return False
 
-    nssp_df["week_end"] = pd.to_datetime(nssp_df["week_end"], errors="coerce")
-    nssp_df["percent_visits"] = pd.to_numeric(nssp_df["percent_visits"], errors="coerce")
-    nssp_df = nssp_df.dropna(subset=["week_end", "percent_visits"]).copy()
+    df["week_end"] = pd.to_datetime(df["week_end"], errors="coerce")
+    df["percent_visits"] = pd.to_numeric(df["percent_visits"], errors="coerce")
+    df = df.dropna(subset=["week_end", "percent_visits"]).copy()
 
     weekly_nssp = (
-        nssp_df.groupby("week_end", as_index=False)["percent_visits"]
+        df.groupby("week_end", as_index=False)["percent_visits"]
         .mean()
         .sort_values("week_end")
     )
@@ -268,9 +263,38 @@ def download_respiratory_infections_dataset() -> bool:
     weekly_nssp["year"] = iso["year"].astype(int)
     weekly_nssp["week"] = iso["week"].astype(int)
 
-    start_date = (weekly_nssp["week_end"].min() - pd.Timedelta(days=6)).strftime("%Y-%m-%d")
+    merged = pd.merge(weekly_nssp, weekly_weather, on=["year", "week"], how="inner")
+    dest = RAW_DATA_DIR / dest_filename
+    merged.to_csv(dest, index=False)
+    print(f"  Saved {dest.name} ({len(merged)} weekly records)")
+    return len(merged) > 0
+
+
+def download_respiratory_infections_dataset() -> Dict[str, bool]:
+    """Fetch CDC NSSP Respiratory ED visits (vutn-jzwm.csv) and pair Combined, COVID-19, and RSV with Open-Meteo Archive weather."""
+    print("Fetching CDC NSSP Respiratory ED Visits dataset...")
+    url = "https://data.cdc.gov/resource/vutn-jzwm.csv?$limit=50000"
+    try:
+        resp = requests.get(url, headers=HEADERS, timeout=60)
+        resp.raise_for_status()
+        raw_path = RAW_DATA_DIR / "cdc_nssp_raw.csv"
+        raw_path.write_bytes(resp.content)
+        nssp_df = pd.read_csv(raw_path)
+    except (requests.RequestException, ValueError) as exc:
+        print(f"  [WARN] CDC NSSP fetch failed: {exc}")
+        return {"Respiratory Infections": False, "COVID-19": False, "RSV": False}
+
+    if nssp_df.empty or "week_end" not in nssp_df.columns or "percent_visits" not in nssp_df.columns:
+        print("  [WARN] Unexpected columns in CDC NSSP CSV.")
+        return {"Respiratory Infections": False, "COVID-19": False, "RSV": False}
+
+    week_dates = pd.to_datetime(nssp_df["week_end"], errors="coerce").dropna()
+    if week_dates.empty:
+        return {"Respiratory Infections": False, "COVID-19": False, "RSV": False}
+
+    start_date = (week_dates.min() - pd.Timedelta(days=6)).strftime("%Y-%m-%d")
     max_allowed = pd.Timestamp.now(tz="UTC").tz_convert(None) - pd.Timedelta(days=7)
-    end_date = min(weekly_nssp["week_end"].max(), max_allowed).strftime("%Y-%m-%d")
+    end_date = min(week_dates.max(), max_allowed).strftime("%Y-%m-%d")
 
     print(f"Fetching Open-Meteo Historical Weather ({start_date} to {end_date}) for NSSP alignment...")
     try:
@@ -292,7 +316,7 @@ def download_respiratory_infections_dataset() -> bool:
         weather_df["time"] = pd.to_datetime(weather_df["time"])
     except (requests.RequestException, ValueError) as exc:
         print(f"  [WARN] Open-Meteo archive fetch for NSSP failed: {exc}")
-        return False
+        return {"Respiratory Infections": False, "COVID-19": False, "RSV": False}
 
     w_iso = weather_df["time"].dt.isocalendar()
     weather_df["year"] = w_iso["year"].astype(int)
@@ -309,16 +333,25 @@ def download_respiratory_infections_dataset() -> bool:
         )
     )
 
-    merged = pd.merge(weekly_nssp, weekly_weather, on=["year", "week"], how="inner")
-    dest = RAW_DATA_DIR / "respiratory_nssp_weather.csv"
-    merged.to_csv(dest, index=False)
-    print(f"  Saved {dest.name} ({len(merged)} weekly records)")
-    return len(merged) > 0
+    return {
+        "Respiratory Infections": _build_nssp_pathogen_weather(
+            nssp_df, weekly_weather, "combined", "respiratory_nssp_weather.csv"
+        ),
+        "COVID-19": _build_nssp_pathogen_weather(
+            nssp_df, weekly_weather, "covid-19", "covid19_nssp_weather.csv"
+        ),
+        "RSV": _build_nssp_pathogen_weather(
+            nssp_df, weekly_weather, "rsv", "rsv_nssp_weather.csv"
+        ),
+    }
 
 
 def download_all() -> Dict[str, bool]:
     """Run all dataset downloaders and write a manifest summary."""
     epiclim_ok = download_epiclim_dataset()
+    nssp_results = download_respiratory_infections_dataset()
+    # Also rebuild heat_illness_weather.csv cleanly if local raw files exist
+    # (handled inside download_heat_illness_dataset)
     results = {
         "Dengue": download_dengue_dataset(),
         "Malaria": download_malaria_dataset(),
@@ -326,7 +359,9 @@ def download_all() -> Dict[str, bool]:
         "Cholera": epiclim_ok,
         "Acute Diarrheal Diseases": epiclim_ok,
         "Influenza": download_influenza_dataset(),
-        "Respiratory Infections": download_respiratory_infections_dataset(),
+        "Respiratory Infections": nssp_results["Respiratory Infections"],
+        "COVID-19": nssp_results["COVID-19"],
+        "RSV": nssp_results["RSV"],
         "Asthma/COPD risk": download_asthma_air_quality_dataset(),
         "Heat-related illness": download_heat_illness_dataset(),
     }

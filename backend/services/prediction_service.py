@@ -1,5 +1,6 @@
 """Disease-specific preventive guidance and prediction orchestration service."""
 
+import asyncio
 import json
 from datetime import timedelta
 from typing import Any, Dict, List
@@ -10,7 +11,7 @@ from sqlalchemy.orm import Session
 from backend.ml.hmis_loader import lookup_epidemiological_context
 from backend.ml.predict import load_model_metrics, run_disease_prediction
 from backend.models import Location, Prediction, User, utcnow
-from backend.schemas import SUPPORTED_DISEASES
+from backend.schemas import ADVISORY_VIRUSES, SUPPORTED_DISEASES
 from backend.services.air_quality_service import (
     AirQualityServiceError,
     fetch_air_quality,
@@ -138,6 +139,81 @@ DISEASE_RECOMMENDATIONS: Dict[str, Dict[str, List[str]]] = {
             "See a doctor early if cough, fever, or breathing trouble develops.",
         ],
     },
+    "COVID-19": {
+        "Low": [
+            "Keep indoor spaces well ventilated and wash hands frequently.",
+            "Stay up to date with recommended COVID-19 booster vaccinations.",
+        ],
+        "Medium": [
+            "Wear a well-fitted mask in crowded indoor spaces or public transport.",
+            "Open windows for cross-ventilation and test early if fever or sore throat starts.",
+        ],
+        "High": [
+            "Wear an N95/KN95 mask in crowded or poorly ventilated indoor areas.",
+            "Isolate and get tested promptly if you develop fever, cough, loss of taste/smell, or fatigue.",
+            "Elderly and high-risk individuals should consult a doctor early for antiviral evaluation.",
+        ],
+    },
+    "RSV": {
+        "Low": [
+            "Wash hands with soap before touching infants or elderly family members.",
+            "Keep shared toys, surfaces, and indoor air clean and ventilated.",
+        ],
+        "Medium": [
+            "Keep infants and older adults away from anyone with cold, cough, or runny nose.",
+            "Avoid crowded closed indoor gatherings during cool or damp weather.",
+        ],
+        "High": [
+            "Protect babies, toddlers, and elders by limiting close contact with symptomatic individuals.",
+            "Use a mask around vulnerable people if you have mild cold symptoms and sanitize hands often.",
+            "Seek immediate medical care if an infant or elder develops fast breathing or wheezing.",
+        ],
+    },
+    "HMPV": {
+        "Low": [
+            "Wash hands frequently with soap and water and cover coughs/sneezes.",
+            "Keep indoor living spaces airy and avoid dusty or smoky air.",
+        ],
+        "Medium": [
+            "Wear a mask in crowded indoor places, schools, or public transit during cool/humid weather.",
+            "Protect young children, older adults, and asthma patients from cold drafts and poor air.",
+        ],
+        "High": [
+            "Wear a well-fitted mask in crowded or polluted areas and keep indoor rooms ventilated.",
+            "Isolate at home if fever, cough, nasal congestion, or wheezing develops.",
+            "Seek prompt medical attention if breathing difficulty or persistent high fever occurs.",
+        ],
+    },
+    "Nipah": {
+        "Low": [
+            "Wash all fruits thoroughly before eating and discard any fruit with bite marks.",
+            "Maintain regular hand hygiene after outdoor or agricultural activities.",
+        ],
+        "Medium": [
+            "Avoid consuming raw date-palm sap/toddy or unwashed fallen fruits in endemic areas.",
+            "Follow local district health advisories and avoid close contact with sick animals.",
+        ],
+        "High": [
+            "Strictly avoid raw palm sap, half-eaten fruits, and unprotected contact with sick individuals or bats/pigs.",
+            "Seek immediate hospital evaluation for fever with headache, drowsiness, or confusion.",
+            "Follow isolation and PPE guidelines issued by state public-health authorities.",
+        ],
+    },
+    "Mpox": {
+        "Low": [
+            "Practice good hand hygiene with soap and water or alcohol-based sanitizer.",
+            "Avoid sharing towels, bedding, or personal items with anyone who has an unexplained rash.",
+        ],
+        "Medium": [
+            "Watch for fever, swollen lymph nodes, or skin blisters after close contact or travel.",
+            "Keep skin clean and consult a clinic promptly if a new rash or lesions appear.",
+        ],
+        "High": [
+            "Avoid close skin-to-skin contact with anyone showing rash or blister symptoms.",
+            "Isolate and get tested immediately if fever and characteristic skin lesions develop.",
+            "Disinfect shared linens and surfaces and follow public-health contact tracing advice.",
+        ],
+    },
     "Asthma/COPD risk": {
         "Low": [
             "Air is clean enough for normal outdoor walks.",
@@ -200,6 +276,96 @@ def _build_explanation(
     )
 
 
+def _evaluate_surveillance_virus(
+    disease_name: str,
+    weather_summary: Dict[str, Optional[float]],
+    aq_summary: Dict[str, Optional[float]],
+    epi_ctx: Dict[str, Any],
+) -> Dict[str, Any]:
+    """
+    Evaluate emerging/surveillance viruses (HMPV, Nipah, Mpox) using transparent
+    environmental suitability, air quality, and local HMIS context (non-ML).
+    """
+    temp_mean = weather_summary.get("temperature_mean")
+    humidity = weather_summary.get("relative_humidity")
+    rain = weather_summary.get("precipitation")
+    us_aqi = aq_summary.get("us_aqi")
+    pm25 = aq_summary.get("pm2_5")
+    has_hmis = bool(epi_ctx.get("epidemiological_available"))
+
+    risk_level = "Low"
+    factors: List[Dict[str, str]] = []
+
+    if disease_name == "HMPV":
+        cool_weather = temp_mean is not None and float(temp_mean) <= 22.0
+        humid_weather = humidity is not None and float(humidity) >= 70.0
+        poor_air = (us_aqi is not None and float(us_aqi) > 100) or (pm25 is not None and float(pm25) >= 35.0)
+        very_poor_air = (us_aqi is not None and float(us_aqi) > 150) or (pm25 is not None and float(pm25) >= 55.0)
+
+        if very_poor_air or (cool_weather and humid_weather and poor_air):
+            risk_level = "High"
+        elif cool_weather or poor_air or (humid_weather and has_hmis):
+            risk_level = "Medium"
+
+        factors = [
+            {"feature": "Mean Temperature (°C)", "value": f"{temp_mean:.1f}" if temp_mean is not None else "N/A", "impact": "Cooler air favors respiratory spread"},
+            {"feature": "Relative Humidity (%)", "value": f"{humidity:.0f}%" if humidity is not None else "N/A", "impact": "Seasonal viral survival context"},
+            {"feature": "Air Quality (US AQI)", "value": f"{us_aqi:.0f}" if us_aqi is not None else "N/A", "impact": "Airway irritation modifier"},
+        ]
+        limitations = (
+            "HMPV lacks an open historical climate-correlated ML training dataset; risk is estimated from "
+            "seasonal respiratory conditions (temperature, humidity, AQI) and local HMIS data when provided."
+        )
+    elif disease_name == "Nipah":
+        warm_humid = (
+            temp_mean is not None and 24.0 <= float(temp_mean) <= 34.0
+            and humidity is not None and float(humidity) >= 75.0
+        )
+        heavy_rain = rain is not None and float(rain) >= 20.0
+        if has_hmis and (epi_ctx.get("baseline_cases") or 0) > 0:
+            risk_level = "High" if (warm_humid or heavy_rain) else "Medium"
+        elif warm_humid and heavy_rain:
+            risk_level = "Medium"
+
+        factors = [
+            {"feature": "Local HMIS Surveillance", "value": "Matched" if has_hmis else "None", "impact": "Primary spillover indicator"},
+            {"feature": "Relative Humidity (%)", "value": f"{humidity:.0f}%" if humidity is not None else "N/A", "impact": "Tropical foraging season context"},
+            {"feature": "Precipitation (mm)", "value": f"{rain:.1f}" if rain is not None else "N/A", "impact": "Seasonal moisture context"},
+        ]
+        limitations = (
+            "Nipah is a rare zoonotic spillover virus (fruit bats / close contact) not predictable from weather alone; "
+            "this advisory relies on local HMIS surveillance and seasonal precaution rules."
+        )
+    else:  # Mpox
+        if has_hmis and (epi_ctx.get("baseline_cases") or 0) > 0:
+            risk_level = "Medium"
+        factors = [
+            {"feature": "Local HMIS Surveillance", "value": "Matched" if has_hmis else "None", "impact": "Primary outbreak indicator"},
+            {"feature": "Mean Temperature (°C)", "value": f"{temp_mean:.1f}" if temp_mean is not None else "N/A", "impact": "Skin hygiene & comfort context"},
+            {"feature": "Relative Humidity (%)", "value": f"{humidity:.0f}%" if humidity is not None else "N/A", "impact": "Environmental context"},
+        ]
+        limitations = (
+            "Mpox spreads primarily through close physical contact rather than climate; risk defaults to Low advisory "
+            "unless local epidemiological/HMIS case feeds indicate activity."
+        )
+
+    return {
+        "model_available": True,
+        "risk_level": risk_level,
+        "confidence_score": None,
+        "model_used": "Environmental & HMIS Surveillance Rules (Non-ML)",
+        "input_summary": {
+            "weather": weather_summary,
+            "air_quality": aq_summary,
+            "model_features": {},
+            "missing_live_features": [],
+        },
+        "contributing_factors": factors,
+        "limitations": limitations,
+        "dataset_source": "Public-Health Surveillance & Climate Advisory Rules",
+    }
+
+
 async def execute_prediction(
     db: Session,
     user: User,
@@ -208,34 +374,41 @@ async def execute_prediction(
     prediction_period: str,
 ) -> Dict[str, Any]:
     """Collect live API inputs, check HMIS data, run ML inference, persist prediction & alerts."""
-    try:
-        weather_data = await fetch_weather(location.latitude, location.longitude, forecast_days=7)
-    except WeatherServiceError as exc:
+    weather_res, aq_res = await asyncio.gather(
+        fetch_weather(location.latitude, location.longitude, forecast_days=7),
+        fetch_air_quality(location.latitude, location.longitude, forecast_days=5),
+        return_exceptions=True,
+    )
+    if isinstance(weather_res, Exception):
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Unable to retrieve live weather data for prediction: {exc}",
-        ) from exc
+            detail=f"Unable to retrieve live weather data for prediction: {weather_res}",
+        ) from weather_res
+    weather_data = weather_res
 
-    try:
-        aq_data = await fetch_air_quality(location.latitude, location.longitude, forecast_days=5)
-    except AirQualityServiceError as exc:
+    if isinstance(aq_res, Exception):
         if disease_name == "Asthma/COPD risk":
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=f"Unable to retrieve required air quality data for Asthma/COPD prediction: {exc}",
-            ) from exc
+                detail=f"Unable to retrieve required air quality data for Asthma/COPD prediction: {aq_res}",
+            ) from aq_res
         aq_data = {"current": {}, "hourly": {}}
+    else:
+        aq_data = aq_res
 
     weather_summary = summarize_weather_for_period(weather_data, prediction_period)
     aq_summary = summarize_air_quality_for_period(aq_data, prediction_period)
     epi_ctx = lookup_epidemiological_context(location.name, location.state, disease_name)
 
-    ml_result = run_disease_prediction(disease_name, weather_summary, aq_summary)
-    if not ml_result.get("model_available"):
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=ml_result.get("reason", "Trained ML model unavailable."),
-        )
+    if disease_name in ADVISORY_VIRUSES:
+        ml_result = _evaluate_surveillance_virus(disease_name, weather_summary, aq_summary, epi_ctx)
+    else:
+        ml_result = run_disease_prediction(disease_name, weather_summary, aq_summary)
+        if not ml_result.get("model_available"):
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=ml_result.get("reason", "Trained ML model unavailable."),
+            )
 
     risk_level = ml_result["risk_level"]
     factors = ml_result["contributing_factors"]
@@ -327,18 +500,18 @@ async def scan_location_present_and_future(
     Automatically evaluate Present (current) and Future (7d_outlook) disease risks
     across all trained ML models for a location, plus live/forecast climate alerts.
     """
-    try:
-        weather_data = await fetch_weather(location.latitude, location.longitude, forecast_days=7)
-    except WeatherServiceError as exc:
+    weather_res, aq_res = await asyncio.gather(
+        fetch_weather(location.latitude, location.longitude, forecast_days=7),
+        fetch_air_quality(location.latitude, location.longitude, forecast_days=5),
+        return_exceptions=True,
+    )
+    if isinstance(weather_res, Exception):
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Unable to retrieve live weather data for location scan: {exc}",
-        ) from exc
-
-    try:
-        aq_data = await fetch_air_quality(location.latitude, location.longitude, forecast_days=5)
-    except AirQualityServiceError:
-        aq_data = {"current": {}, "hourly": {}}
+            detail=f"Unable to retrieve live weather data for location scan: {weather_res}",
+        ) from weather_res
+    weather_data = weather_res
+    aq_data = {"current": {}, "hourly": {}} if isinstance(aq_res, Exception) else aq_res
 
     current_weather = summarize_weather_for_period(weather_data, "current")
     future_weather = summarize_weather_for_period(weather_data, "7d_outlook")
@@ -364,36 +537,47 @@ async def scan_location_present_and_future(
     future_map: Dict[str, Any] = {d: None for d in SUPPORTED_DISEASES}
     alerts_created_count = len(climate_alerts)
 
+    recent_cache: Dict[tuple, Prediction] = {}
+    if not force:
+        recent_rows = (
+            db.query(Prediction)
+            .filter(
+                Prediction.user_id == user.id,
+                Prediction.location_id == location.id,
+                Prediction.created_at >= cutoff,
+            )
+            .order_by(Prediction.created_at.desc(), Prediction.id.desc())
+            .all()
+        )
+        for row in recent_rows:
+            key = (row.disease_name, row.prediction_period)
+            if key not in recent_cache:
+                recent_cache[key] = row
+
+    epi_cache: Dict[str, Dict[str, Any]] = {}
+
     for period, w_summary, aq_summary, target_map in [
         ("current", current_weather, current_aq, present_map),
         ("7d_outlook", future_weather, future_aq, future_map),
     ]:
         for disease in SUPPORTED_DISEASES:
-            if not force:
-                recent = (
-                    db.query(Prediction)
-                    .filter(
-                        Prediction.user_id == user.id,
-                        Prediction.location_id == location.id,
-                        Prediction.disease_name == disease,
-                        Prediction.prediction_period == period,
-                        Prediction.created_at >= cutoff,
-                    )
-                    .order_by(Prediction.created_at.desc(), Prediction.id.desc())
-                    .first()
-                )
-                if recent:
-                    target_map[disease] = serialize_prediction(recent, location.display_name)
+            if not force and (disease, period) in recent_cache:
+                target_map[disease] = serialize_prediction(recent_cache[(disease, period)], location.display_name)
+                continue
+
+            if disease not in epi_cache:
+                epi_cache[disease] = lookup_epidemiological_context(location.name, location.state, disease)
+            epi_ctx = epi_cache[disease]
+
+            if disease in ADVISORY_VIRUSES:
+                ml_result = _evaluate_surveillance_virus(disease, w_summary, aq_summary, epi_ctx)
+            else:
+                if disease not in trained_models:
                     continue
 
-            if disease not in trained_models:
-                continue
-
-            ml_result = run_disease_prediction(disease, w_summary, aq_summary)
-            if not ml_result.get("model_available"):
-                continue
-
-            epi_ctx = lookup_epidemiological_context(location.name, location.state, disease)
+                ml_result = run_disease_prediction(disease, w_summary, aq_summary)
+                if not ml_result.get("model_available"):
+                    continue
             risk_level = ml_result["risk_level"]
             factors = ml_result["contributing_factors"]
             recommendations = DISEASE_RECOMMENDATIONS.get(disease, {}).get(

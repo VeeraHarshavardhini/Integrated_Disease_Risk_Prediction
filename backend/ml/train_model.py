@@ -21,6 +21,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
+from sklearn.utils.class_weight import compute_sample_weight
 
 from backend.ml.preprocessing import DISEASE_PREPARERS, RISK_LABELS, disease_slug
 
@@ -74,8 +75,8 @@ def train_and_evaluate_all() -> Dict[str, Any]:
             print(f"  [ERROR] Failed preparing {disease_name}: {exc}")
             continue
 
-        # Drop rows where every feature is NaN
-        non_empty_mask = ~X.isna().all(axis=1)
+        # Drop rows where every feature is NaN or the label is missing
+        non_empty_mask = (~X.isna().all(axis=1)) & y.notna()
         X = X[non_empty_mask].copy()
         y = y[non_empty_mask].copy()
 
@@ -95,34 +96,42 @@ def train_and_evaluate_all() -> Dict[str, Any]:
         labels_present = [lbl for lbl in RISK_LABELS if lbl in set(y)]
         comparison: Dict[str, Dict[str, Any]] = {}
         best_name = ""
-        best_f1 = -1.0
+        best_score = -1.0
         best_pipeline = None
+        balanced_weights = compute_sample_weight(class_weight="balanced", y=y_train)
 
         for model_name, pipe in _candidate_pipelines().items():
-            pipe.fit(X_train, y_train)
+            # GradientBoostingClassifier lacks class_weight=, so pass balanced sample weights explicitly
+            if model_name == "Gradient Boosting":
+                pipe.fit(X_train, y_train, clf__sample_weight=balanced_weights)
+            else:
+                pipe.fit(X_train, y_train)
             y_pred = pipe.predict(X_test)
 
             acc = float(accuracy_score(y_test, y_pred))
             prec = float(precision_score(y_test, y_pred, average="weighted", zero_division=0))
             rec = float(recall_score(y_test, y_pred, average="weighted", zero_division=0))
-            f1 = float(f1_score(y_test, y_pred, average="weighted", zero_division=0))
+            f1_w = float(f1_score(y_test, y_pred, average="weighted", zero_division=0))
+            f1_m = float(f1_score(y_test, y_pred, average="macro", zero_division=0))
             cm = confusion_matrix(y_test, y_pred, labels=labels_present).tolist()
 
             comparison[model_name] = {
                 "accuracy": round(acc, 4),
                 "precision_weighted": round(prec, 4),
                 "recall_weighted": round(rec, 4),
-                "f1_weighted": round(f1, 4),
+                "f1_weighted": round(f1_w, 4),
+                "f1_macro": round(f1_m, 4),
                 "confusion_matrix": cm,
                 "labels": labels_present,
             }
             print(
                 f"  {model_name:20s} | Acc: {acc:.4f} | Prec: {prec:.4f} | "
-                f"Rec: {rec:.4f} | F1: {f1:.4f}"
+                f"Rec: {rec:.4f} | F1(w): {f1_w:.4f} | F1(macro): {f1_m:.4f}"
             )
 
-            if f1 > best_f1:
-                best_f1 = f1
+            # Select by macro F1 so models cannot win by ignoring minority Medium/High outbreak tiers
+            if f1_m > best_score:
+                best_score = f1_m
                 best_name = model_name
                 best_pipeline = pipe
 
@@ -130,7 +139,7 @@ def train_and_evaluate_all() -> Dict[str, Any]:
             slug = disease_slug(disease_name)
             model_path = SAVED_MODELS_DIR / f"{slug}.joblib"
             joblib.dump(best_pipeline, model_path)
-            print(f"  -> Selected '{best_name}' (F1={best_f1:.4f}), saved to {model_path.name}")
+            print(f"  -> Selected '{best_name}' (macro F1={best_score:.4f}), saved to {model_path.name}")
 
             report["models"][disease_name] = {
                 "slug": slug,

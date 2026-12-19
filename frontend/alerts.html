@@ -4,7 +4,88 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Early Warnings and Alerts — Integrated Disease Risk Prediction</title>
-  <link rel="stylesheet" href="/css/styles.css?v=9" />
+  <link rel="stylesheet" href="/css/styles.css?v=13" />
+  <style>
+    .al-main{display:flex;flex-direction:column;gap:20px;max-width:1400px;width:100%;margin:0 auto;}
+    .al-main .card{padding:24px 30px;}
+
+    .al-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px;}
+    .al-head h1{margin:0 0 4px;font-size:1.6rem;color:var(--ink);}
+    .al-head p{margin:0;font-size:1.02rem;color:var(--muted);}
+    .al-head .btn{padding:12px 22px;font-size:1rem;}
+
+    .al-loc{display:flex;align-items:end;gap:16px;flex-wrap:wrap;}
+    .al-loc .form-group{flex:1;min-width:260px;max-width:520px;}
+    .al-loc .form-label{font-size:.95rem;font-weight:600;color:var(--ink);}
+    .al-loc .form-control{font-size:1.02rem;padding:12px 15px;border-radius:12px;}
+    .al-summary{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:4px;}
+    .al-count{font-size:.92rem;font-weight:700;padding:7px 14px;border-radius:999px;}
+    .al-count.total{background:#EEF2F5;color:var(--ink);}
+    .al-count.high{background:var(--high-soft);color:var(--high);}
+    .al-count.medium{background:var(--med-soft);color:#B77A0B;}
+    .al-count.low{background:var(--low-soft);color:var(--low);}
+
+    /* disease grid */
+    .sec-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px;flex-wrap:wrap;}
+    .sec-h h2{margin:0;font-size:1.3rem;color:var(--ink);}
+    .sec-sub{margin:0 0 16px;font-size:.98rem;color:var(--muted);}
+    .dz-group{margin-top:18px;}
+    .dz-group:first-of-type{margin-top:0;}
+    .dz-group h3{margin:0 0 10px;font-size:.88rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+    .dz-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;}
+    .dz{appearance:none;text-align:left;font:inherit;display:flex;flex-direction:column;gap:8px;padding:15px 16px;border:1px solid var(--line);border-top:5px solid var(--line);border-radius:var(--radius-sm);background:#fff;cursor:pointer;transition:.15s;}
+    .dz:hover{box-shadow:var(--shadow);}
+    .dz.high{border-top-color:var(--high);}
+    .dz.medium{border-top-color:var(--med);}
+    .dz.low{border-top-color:var(--low);}
+    .dz.none{background:#F8FBFA;}
+    .dz.selected{outline:3px solid var(--brand);outline-offset:1px;}
+    .dz-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+    .dz-top b{font-size:1.05rem;color:var(--ink);}
+    .dz-top .badge{font-size:.8rem;padding:3px 10px;}
+    .dz-mid{font-size:.95rem;color:var(--muted);}
+    .dz.none .dz-mid{color:#94A3B8;}
+    .dz-foot{display:flex;align-items:center;justify-content:space-between;font-size:.86rem;color:var(--muted);}
+    .dz-foot a{font-weight:600;color:var(--brand-dark);text-decoration:none;}
+    .dz-foot a:hover{text-decoration:underline;}
+    .dz-new{font-size:.78rem;font-weight:700;color:#fff;background:var(--brand);border-radius:999px;padding:2px 8px;margin-left:6px;}
+
+    /* alert cards */
+    .al-list{display:flex;flex-direction:column;gap:12px;}
+    .al-item{display:flex;align-items:center;gap:16px;padding:16px 20px;border:1px solid var(--line);border-left:6px solid var(--muted);border-radius:var(--radius-sm);background:#fff;transition:.15s;}
+    .al-item:hover{box-shadow:var(--shadow);}
+    .al-item.high{border-left-color:var(--high);}
+    .al-item.medium{border-left-color:var(--med);}
+    .al-item.low{border-left-color:var(--low);}
+    .al-item.unread{background:#F8FBFA;}
+    .al-ico{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;flex:none;}
+    .al-item.high .al-ico{background:var(--high-soft);}
+    .al-item.medium .al-ico{background:var(--med-soft);}
+    .al-item.low .al-ico{background:var(--low-soft);}
+    .al-body{flex:1;min-width:0;}
+    .al-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:1.08rem;font-weight:700;color:var(--ink);margin-bottom:6px;}
+    .al-meta{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:.93rem;color:var(--muted);align-items:center;}
+    .al-chip{padding:3px 10px;border-radius:999px;background:#EEF2F5;color:var(--ink);font-weight:600;font-size:.86rem;}
+    .al-side{display:flex;align-items:center;gap:12px;flex:none;}
+    .al-side .badge{font-size:.88rem;padding:5px 14px;}
+    .al-side .pill-btn{font-size:.9rem;padding:8px 14px;}
+
+    /* modal */
+    .al-m-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+    .al-m-box{padding:16px 18px;border:1px solid var(--line);border-radius:var(--radius-sm);background:#fff;}
+    .al-m-box h4{margin:0 0 8px;font-size:1.02rem;color:var(--ink);}
+    .al-m-box p{margin:0;font-size:1rem;line-height:1.65;color:#263445;}
+    .al-m-box.green{background:#F4FBF8;border-color:#CBECE0;}
+    .al-rec{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px;}
+    .al-rec li{position:relative;padding-left:28px;font-size:1rem;line-height:1.55;color:#263445;}
+    .al-rec li::before{content:"";position:absolute;left:0;top:2px;width:19px;height:19px;border-radius:50%;background:var(--brand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/11px no-repeat;}
+
+    @media (max-width:700px){
+      .al-item{flex-wrap:wrap;}
+      .al-side{width:100%;justify-content:space-between;}
+      .al-main .card{padding:18px;}
+    }
+  </style>
 </head>
 <body>
   <div class="app-shell">
@@ -13,78 +94,45 @@
     <div class="main-wrapper">
       <header id="headerMount"></header>
 
-      <main style="display:flex;flex-direction:column;gap:18px;">
+      <main class="al-main">
+
+        <!-- Location -->
         <section class="card">
-          <div class="card-header">
+          <div class="al-head">
             <div>
-              <h1 class="card-title">Early Warnings and Alerts</h1>
-              <p class="card-subtitle">Today &amp; 7-Day warnings automatically generated from live weather, air quality, and ML predictions</p>
+              <h1>Early Warnings and Alerts</h1>
+              <p>Select a location to see disease-wise early warnings for that place</p>
             </div>
             <a href="/prediction.html" class="btn btn-primary">Run New Prediction</a>
           </div>
 
           <div id="alertsBanner" class="status-banner"></div>
 
-          <div class="form-grid" style="align-items:end;">
+          <div class="al-loc">
             <div class="form-group">
-              <label class="form-label" for="filterSeverity">Severity</label>
-              <select id="filterSeverity" class="form-control">
-                <option value="">All Severities</option>
-                <option value="Low">Low (Green)</option>
-                <option value="Medium">Medium (Amber)</option>
-                <option value="High">High (Red)</option>
-              </select>
+              <label class="form-label" for="alertLocation">Location</label>
+              <select id="alertLocation" class="form-control"></select>
             </div>
-            <div class="form-group">
-              <label class="form-label" for="filterDisease">Disease / Factor</label>
-              <select id="filterDisease" class="form-control">
-                <option value="">All Diseases</option>
-                <option value="Dengue">Dengue</option>
-                <option value="Malaria">Malaria</option>
-                <option value="Chikungunya">Chikungunya</option>
-                <option value="Cholera">Cholera</option>
-                <option value="Acute Diarrheal Diseases">Acute Diarrheal Diseases</option>
-                <option value="Influenza">Influenza</option>
-                <option value="Respiratory Infections">Respiratory Infections</option>
-                <option value="Asthma/COPD risk">Asthma/COPD risk</option>
-                <option value="Heat-related illness">Heat-related illness</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="filterAlertLocation">Location</label>
-              <select id="filterAlertLocation" class="form-control">
-                <option value="">All Locations</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="filterAlertDate">From Date</label>
-              <input id="filterAlertDate" type="date" class="form-control" />
-            </div>
-          </div>
-          <div style="margin-top:12px;display:flex;gap:10px;">
-            <button id="applyAlertFiltersBtn" type="button" class="btn btn-primary">Apply Filters</button>
-            <button id="resetAlertFiltersBtn" type="button" class="btn btn-outline">Reset</button>
+            <div id="alertCounts" class="al-summary"></div>
           </div>
         </section>
 
+        <!-- Diseases for the selected location -->
         <section class="card">
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Alert ID</th>
-                  <th>Title</th>
-                  <th>Disease / Factor</th>
-                  <th>Location</th>
-                  <th>Severity</th>
-                  <th>Date &amp; Time</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody id="alertsTableBody">
-                <tr><td colspan="7"><div class="empty-state">Loading alerts...</div></td></tr>
-              </tbody>
-            </table>
+          <div class="sec-h">
+            <h2 id="dzTitle">Diseases</h2>
+          </div>
+          <p class="sec-sub">Click a disease to see its alerts. Click again to show all.</p>
+          <div id="diseaseGrid"><div class="empty-state">Loading diseases...</div></div>
+        </section>
+
+        <!-- Alerts list -->
+        <section class="card">
+          <div class="sec-h">
+            <h2 id="listTitle">Alerts</h2>
+          </div>
+          <div id="alertsList" class="al-list">
+            <div class="empty-state">Loading alerts...</div>
           </div>
         </section>
       </main>
@@ -93,17 +141,17 @@
 
   <!-- Alert Detail Modal -->
   <div id="alertModal" class="modal-backdrop">
-    <div class="modal-box">
+    <div class="modal-box" style="max-width:640px;">
       <div class="card-header">
-        <h2 id="modalAlertTitle" class="card-title">Alert Details</h2>
+        <h2 id="modalAlertTitle" class="card-title" style="font-size:1.3rem;">Alert Details</h2>
         <button id="closeAlertModal" type="button" class="pill-btn">Close</button>
       </div>
-      <div id="modalAlertBody" style="display:flex;flex-direction:column;gap:12px;font-size:0.9rem;"></div>
+      <div id="modalAlertBody" style="display:flex;flex-direction:column;gap:14px;"></div>
     </div>
   </div>
 
-  <script src="/js/api.js"></script>
-  <script src="/js/layout.js"></script>
-  <script src="/js/alerts.js"></script>
+  <script src="/js/api.js?v=12"></script>
+  <script src="/js/layout.js?v=12"></script>
+  <script src="/js/alerts.js?v=3"></script>
 </body>
 </html>

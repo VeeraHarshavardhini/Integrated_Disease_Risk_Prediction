@@ -9,7 +9,7 @@ from backend.database import get_db
 from backend.ml.hmis_loader import inspect_hmis_files
 from backend.ml.predict import load_model_metrics
 from backend.models import Location, Prediction, User
-from backend.schemas import PredictionOut, PredictionRequest, SUPPORTED_DISEASES
+from backend.schemas import ADVISORY_VIRUSES, PredictionOut, PredictionRequest, SUPPORTED_DISEASES
 from backend.services.prediction_service import (
     execute_prediction,
     scan_location_present_and_future,
@@ -28,9 +28,24 @@ def get_models_status(_current_user: User = Depends(get_current_user)):
 
     disease_status = {}
     for disease in SUPPORTED_DISEASES:
+        if disease in ADVISORY_VIRUSES:
+            disease_status[disease] = {
+                "available": True,
+                "is_advisory": True,
+                "selected_algorithm": "Surveillance & Climate Rules (Non-ML)",
+                "metrics": None,
+                "model_comparison": None,
+                "dataset_source": "Environmental & Local HMIS Surveillance Rules",
+                "total_samples": None,
+                "feature_names": ["temperature_mean_c", "relative_humidity", "precipitation_mm", "us_aqi"],
+                "limitations": "Advisory rule-based assessment (no open historical climate ML dataset available).",
+            }
+            continue
+
         meta = models.get(disease)
         disease_status[disease] = {
             "available": bool(meta),
+            "is_advisory": False,
             "selected_algorithm": meta.get("selected_algorithm") if meta else None,
             "metrics": meta.get("metrics") if meta else None,
             "model_comparison": meta.get("model_comparison") if meta else None,

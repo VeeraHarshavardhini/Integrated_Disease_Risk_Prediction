@@ -40,6 +40,8 @@ def maybe_create_alert_for_prediction(
     Respects user's preferred alert_threshold unless severe environmental triggers occur.
     """
     pref = db.query(UserPreference).filter(UserPreference.user_id == user.id).first()
+    if pref and not pref.email_notifications:
+        return None
     min_threshold = pref.alert_threshold if pref else "Medium"
 
     risk_level = prediction.risk_level
@@ -50,13 +52,20 @@ def maybe_create_alert_for_prediction(
     humidity = weather_summary.get("relative_humidity")
     precip = weather_summary.get("precipitation")
 
+    label_prefix = (
+        "Surveillance rule assessment"
+        if "Non-ML" in (prediction.model_used or "")
+        else "ML prediction"
+    )
     reason_parts = [
-        f"ML prediction classified {prediction.disease_name} ({prediction.prediction_period}) as {risk_level} ({prediction.model_used})."
+        f"{label_prefix} classified {prediction.disease_name} ({prediction.prediction_period}) as {risk_level} ({prediction.model_used})."
     ]
     severity = risk_level
 
     # Documented climate & environmental triggers per disease category
-    if prediction.disease_name in ("Asthma/COPD risk", "Respiratory Infections"):
+    # Poor AQI worsens airway conditions (Asthma/COPD, general Respiratory Infections, HMPV),
+    # NOT viral outbreaks like COVID-19 or RSV directly.
+    if prediction.disease_name in ("Asthma/COPD risk", "Respiratory Infections", "HMPV"):
         if us_aqi is not None and float(us_aqi) > 150:
             severity = "High"
             reason_parts.append(f"US AQI reached {us_aqi} (Unhealthy > 150).")

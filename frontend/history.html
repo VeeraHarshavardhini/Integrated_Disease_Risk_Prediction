@@ -4,7 +4,520 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Prediction History — Integrated Disease Risk Prediction</title>
-  <link rel="stylesheet" href="/css/styles.css?v=9" />
+  <link rel="stylesheet" href="/css/styles.css?v=13" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    .hist-main {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* ---------- Hero Header ---------- */
+    .hist-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .hist-hero-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* ---------- KPI Summary Grid ---------- */
+    .hist-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 1080px) {
+      .hist-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .hist-kpi-grid { grid-template-columns: 1fr; }
+    }
+    .hist-kpi {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hist-kpi::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--brand);
+    }
+    .hist-kpi.kpi-high::before { background: var(--high); }
+    .hist-kpi.kpi-med::before { background: var(--med); }
+    .hist-kpi.kpi-info::before { background: var(--info); }
+    .hist-kpi-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .hist-kpi-value {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hist-kpi-value.value-text {
+      font-size: 1.2rem;
+    }
+    .hist-kpi-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* ---------- Charts Row ---------- */
+    .hist-charts-grid {
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 960px) {
+      .hist-charts-grid { grid-template-columns: 1fr; }
+    }
+    .hist-donut-wrap {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      margin: 6px auto 0;
+    }
+    .hist-donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+    }
+    .hist-donut-center strong {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1;
+    }
+    .hist-donut-center span {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 3px;
+    }
+    .hist-legend-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .hist-legend-row span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hist-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .hist-bar-wrap {
+      position: relative;
+      height: 235px;
+      width: 100%;
+    }
+
+    /* ---------- Filters & Quick Chips ---------- */
+    .hist-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    @media (max-width: 1080px) {
+      .hist-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .hist-filter-grid { grid-template-columns: 1fr; }
+    }
+    .hist-chips-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+    .hist-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .hist-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #F8FAFB;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .hist-chip:hover {
+      border-color: var(--brand);
+      color: var(--brand-dark);
+      background: var(--brand-soft);
+    }
+    .hist-chip.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+    .hist-chip.chip-high.active {
+      background: var(--high);
+      border-color: var(--high);
+    }
+
+    /* ---------- Bulk Selection Bar ---------- */
+    .hist-bulk-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      background: var(--brand-soft);
+      border: 1px solid #BFE5D5;
+      border-radius: var(--radius-sm);
+      color: var(--brand-dark);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .hist-bulk-bar.visible {
+      display: flex;
+    }
+    .hist-bulk-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ---------- Table Enhancements ---------- */
+    .hist-table-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .hist-table-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .hist-loc-cell {
+      max-width: 190px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .hist-loc-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .hist-disease-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .hist-model-tag {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      background: #EEF2F6;
+      color: var(--muted);
+    }
+    .hist-model-tag.is-ml {
+      background: #E0F2FE;
+      color: #0369A1;
+    }
+    .hist-period-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #F1F5F8;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .hist-period-pill.p-current { background: #E4F4EE; color: #166B56; }
+    .hist-period-pill.p-24h { background: #E0F2FE; color: #0369A1; }
+    .hist-period-pill.p-7d { background: #EDE9FE; color: #5B21B6; }
+
+    .hist-conf-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 96px;
+    }
+    .hist-conf-bar {
+      width: 78px;
+      height: 5px;
+      border-radius: 999px;
+      background: #E6ECF1;
+      overflow: hidden;
+    }
+    .hist-conf-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--brand);
+    }
+    .hist-conf-fill.risk-high { background: var(--high); }
+    .hist-conf-fill.risk-medium { background: var(--med); }
+    .hist-conf-fill.risk-low { background: var(--low); }
+    .hist-conf-text {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .hist-env-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      max-width: 240px;
+    }
+    .hist-env-chip {
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #F8FAFB;
+      border: 1px solid var(--line);
+      font-size: 0.72rem;
+      color: var(--ink);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .hist-row-actions {
+      display: flex;
+      gap: 5px;
+      flex-wrap: nowrap;
+      align-items: center;
+    }
+    .pill-btn.btn-danger-soft {
+      color: var(--high);
+      border-color: #F3C5C3;
+      background: #FFF8F8;
+    }
+    .pill-btn.btn-danger-soft:hover {
+      background: var(--high-soft);
+    }
+    .pill-btn.btn-rerun {
+      color: var(--brand-dark);
+      border-color: #BFE5D5;
+      background: #F4FBF8;
+    }
+    .pill-btn.btn-rerun:hover {
+      background: var(--brand-soft);
+    }
+    .hist-row-selected {
+      background: #F2FAF7 !important;
+    }
+
+    /* ---------- Pagination ---------- */
+    .hist-pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .hist-page-btns {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* ---------- Modal Enhancements ---------- */
+    .modal-box.modal-wide {
+      max-width: 780px;
+      width: 95%;
+    }
+    .hist-detail-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 600px) {
+      .hist-detail-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .hist-metric-tile {
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      background: #F8FAFB;
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .hist-metric-tile span {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .hist-metric-tile strong {
+      font-size: 0.94rem;
+      color: var(--ink);
+    }
+    .hist-factor-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .hist-factor-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 10px;
+      font-size: 0.84rem;
+    }
+    .hist-factor-bar {
+      grid-column: 1 / -1;
+      height: 6px;
+      border-radius: 999px;
+      background: #E8EEF3;
+      overflow: hidden;
+    }
+    .hist-factor-bar > div {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--brand);
+    }
+    .hist-modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    /* ---------- Compare Table ---------- */
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    .compare-table th,
+    .compare-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+    .compare-table th {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      background: #F8FAFB;
+    }
+    .compare-diff {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #F1F5F8;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .compare-diff.worse { background: var(--high-soft); color: #A63632; }
+    .compare-diff.better { background: var(--low-soft); color: #1B7355; }
+
+    /* ---------- Confirm Modal ---------- */
+    .modal-box.modal-sm {
+      max-width: 420px;
+      width: 92%;
+    }
+    .btn-danger {
+      background: var(--high);
+      color: #fff;
+      border: 1px solid var(--high);
+    }
+    .btn-danger:hover {
+      background: #C03E3A;
+    }
+
+    /* ---------- Print Styling ---------- */
+    @media print {
+      #sidebarMount, #headerMount, .hist-hero-actions, .hist-filter-card,
+      .hist-bulk-bar, .hist-pagination, .hist-modal-footer, #closeHistModal {
+        display: none !important;
+      }
+      body { background: #fff; }
+      .main-wrapper > main { padding: 0 !important; }
+      .modal-backdrop.open {
+        position: static;
+        background: transparent;
+        display: block;
+      }
+      .modal-box {
+        box-shadow: none;
+        border: none;
+        max-width: 100%;
+      }
+    }
+  </style>
 </head>
 <body>
   <div class="app-shell">
@@ -13,22 +526,87 @@
     <div class="main-wrapper">
       <header id="headerMount"></header>
 
-      <main style="display:flex;flex-direction:column;gap:18px;">
+      <main class="hist-main">
+        <!-- Hero Card -->
         <section class="card">
-          <div class="card-header">
+          <div class="hist-hero">
             <div>
-              <h1 class="card-title">Prediction History</h1>
-              <p class="card-subtitle">View, filter, and inspect all Present &amp; Future disease risk checks saved in SQLite</p>
+              <h1 class="card-title" style="font-size:1.35rem;">Prediction History</h1>
+              <p class="card-subtitle">Track, compare, and visualize all Present &amp; Future disease risk checks saved in SQLite</p>
             </div>
-            <a href="/prediction.html" class="btn btn-primary">New Prediction</a>
+            <div class="hist-hero-actions">
+              <a href="/prediction.html" class="btn btn-primary">+ New Prediction</a>
+            </div>
           </div>
+          <div id="histBanner" class="status-banner" style="margin-top:12px;"></div>
+        </section>
 
-          <div id="histBanner" class="status-banner"></div>
+        <!-- Summary KPI Cards -->
+        <section class="hist-kpi-grid" aria-label="Prediction Summary">
+          <article class="hist-kpi">
+            <span class="hist-kpi-label">Total Checks</span>
+            <strong id="kpiTotal" class="hist-kpi-value">0</strong>
+            <span id="kpiTotalSub" class="hist-kpi-sub">0 today &bull; 0 forecast</span>
+          </article>
+          <article class="hist-kpi kpi-high">
+            <span class="hist-kpi-label">High Risk Flags</span>
+            <strong id="kpiHigh" class="hist-kpi-value">0</strong>
+            <span id="kpiHighSub" class="hist-kpi-sub">0% of filtered records</span>
+          </article>
+          <article class="hist-kpi kpi-med">
+            <span class="hist-kpi-label">Most Flagged Disease</span>
+            <strong id="kpiTopDisease" class="hist-kpi-value value-text">--</strong>
+            <span id="kpiTopDiseaseSub" class="hist-kpi-sub">No records yet</span>
+          </article>
+          <article class="hist-kpi kpi-info">
+            <span class="hist-kpi-label">Avg ML Confidence</span>
+            <strong id="kpiAvgConf" class="hist-kpi-value">--</strong>
+            <span id="kpiAvgConfSub" class="hist-kpi-sub">0 ML &bull; 0 Advisory</span>
+          </article>
+        </section>
 
-          <div class="form-grid" style="align-items:end;">
+        <!-- Charts Row -->
+        <section class="hist-charts-grid" aria-label="History Analytics">
+          <article class="card">
+            <div class="card-header" style="margin-bottom:4px;">
+              <div>
+                <h2 class="card-title" style="font-size:1rem;">Risk Distribution</h2>
+                <p class="card-subtitle">Share of Low, Medium &amp; High checks</p>
+              </div>
+            </div>
+            <div class="hist-donut-wrap">
+              <canvas id="riskDonutChart"></canvas>
+              <div class="hist-donut-center">
+                <strong id="donutCenterTotal">0</strong>
+                <span>Checks</span>
+              </div>
+            </div>
+            <div class="hist-legend-row">
+              <span><i class="hist-dot" style="background:var(--low);"></i> Low (<b id="legLow">0</b>)</span>
+              <span><i class="hist-dot" style="background:var(--med);"></i> Medium (<b id="legMed">0</b>)</span>
+              <span><i class="hist-dot" style="background:var(--high);"></i> High (<b id="legHigh">0</b>)</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header" style="margin-bottom:8px;">
+              <div>
+                <h2 class="card-title" style="font-size:1rem;">Disease Risk Breakdown</h2>
+                <p class="card-subtitle">Stacked Low / Medium / High counts across top checked diseases</p>
+              </div>
+            </div>
+            <div class="hist-bar-wrap">
+              <canvas id="diseaseBarChart"></canvas>
+            </div>
+          </article>
+        </section>
+
+        <!-- Filters Card -->
+        <section class="card hist-filter-card">
+          <div class="hist-filter-grid">
             <div class="form-group">
               <label class="form-label" for="histSearch">Search</label>
-              <input id="histSearch" type="text" class="form-control" placeholder="Search city or disease..." />
+              <input id="histSearch" type="text" class="form-control" placeholder="Search city, disease, or notes..." />
             </div>
             <div class="form-group">
               <label class="form-label" for="histDisease">Disease</label>
@@ -41,6 +619,11 @@
                 <option value="Acute Diarrheal Diseases">Acute Diarrheal Diseases</option>
                 <option value="Influenza">Influenza</option>
                 <option value="Respiratory Infections">Respiratory Infections</option>
+                <option value="COVID-19">COVID-19</option>
+                <option value="RSV">RSV (Respiratory Syncytial Virus)</option>
+                <option value="HMPV">HMPV (Human Metapneumovirus)</option>
+                <option value="Nipah">Nipah</option>
+                <option value="Mpox">Mpox</option>
                 <option value="Asthma/COPD risk">Asthma/COPD risk</option>
                 <option value="Heat-related illness">Heat-related illness</option>
               </select>
@@ -61,34 +644,98 @@
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label" for="histDate">From Date</label>
-              <input id="histDate" type="date" class="form-control" />
+              <label class="form-label" for="histPeriod">Period</label>
+              <select id="histPeriod" class="form-control">
+                <option value="">All Periods</option>
+                <option value="current">Today (Current)</option>
+                <option value="24h_forecast">Next 24 Hours</option>
+                <option value="7d_outlook">Next 7 Days</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="histDateFrom">From Date</label>
+              <input id="histDateFrom" type="date" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="histDateTo">To Date</label>
+              <input id="histDateTo" type="date" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="histSort">Sort By</label>
+              <select id="histSort" class="form-control">
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="risk_desc">Highest Risk First</option>
+                <option value="risk_asc">Lowest Risk First</option>
+                <option value="disease_asc">Disease (A–Z)</option>
+                <option value="location_asc">Location (A–Z)</option>
+              </select>
             </div>
           </div>
 
-          <div style="margin-top:12px;display:flex;gap:10px;">
-            <button id="applyHistBtn" type="button" class="btn btn-primary">Filter History</button>
-            <button id="resetHistBtn" type="button" class="btn btn-outline">Reset</button>
+          <div class="hist-chips-bar">
+            <div class="hist-chips" aria-label="Quick Filters">
+              <button type="button" class="hist-chip active" data-quick="all">All</button>
+              <button type="button" class="hist-chip chip-high" data-quick="high">High Risk Only</button>
+              <button type="button" class="hist-chip" data-quick="current">Today Only</button>
+              <button type="button" class="hist-chip" data-quick="7d_outlook">Next 7 Days</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="applyHistBtn" type="button" class="btn btn-primary">Apply Filters</button>
+              <button id="resetHistBtn" type="button" class="btn btn-outline">Reset</button>
+            </div>
           </div>
         </section>
 
+        <!-- History Table Card -->
         <section class="card">
+          <div class="hist-table-header">
+            <div>
+              <h2 class="card-title" style="font-size:1.05rem;">Saved Prediction Records</h2>
+              <p id="histResultMeta" class="hist-table-meta">Loading records...</p>
+            </div>
+            <button id="clearFilteredBtn" type="button" class="pill-btn btn-danger-soft" style="display:none;">
+              Clear Filtered
+            </button>
+          </div>
+
+          <!-- Bulk Action Bar -->
+          <div id="histBulkBar" class="hist-bulk-bar">
+            <span id="histSelectedCount">0 selected</span>
+            <div class="hist-bulk-actions">
+              <button id="compareSelectedBtn" type="button" class="pill-btn" disabled>Compare (Select 2)</button>
+              <button id="deleteSelectedBtn" type="button" class="pill-btn btn-danger-soft">Delete Selected</button>
+              <button id="clearSelectionBtn" type="button" class="pill-btn">Clear Selection</button>
+            </div>
+          </div>
+
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
+                  <th style="width:36px;"><input id="selectAllRows" type="checkbox" aria-label="Select all visible rows" /></th>
                   <th>Date &amp; Time</th>
                   <th>Location</th>
                   <th>Disease</th>
-                  <th>Risk Level</th>
-                  <th>Input Summary</th>
+                  <th>Period</th>
+                  <th>Risk &amp; Confidence</th>
+                  <th>Weather &amp; AQI Snapshot</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="historyTableBody">
-                <tr><td colspan="6"><div class="empty-state">Loading prediction history...</div></td></tr>
+                <tr><td colspan="8"><div class="empty-state">Loading prediction history...</div></td></tr>
               </tbody>
             </table>
+          </div>
+
+          <div id="histPagination" class="hist-pagination" style="display:none;">
+            <span id="histPageInfo">Showing 0–0 of 0</span>
+            <div class="hist-page-btns">
+              <button id="prevPageBtn" type="button" class="pill-btn">Prev</button>
+              <span id="histPageNum" style="padding:0 6px;">Page 1 / 1</span>
+              <button id="nextPageBtn" type="button" class="pill-btn">Next</button>
+            </div>
           </div>
         </section>
       </main>
@@ -97,17 +744,52 @@
 
   <!-- Prediction Detail Modal -->
   <div id="histModal" class="modal-backdrop">
-    <div class="modal-box">
+    <div class="modal-box modal-wide">
       <div class="card-header">
-        <h2 id="modalHistTitle" class="card-title">Prediction Details</h2>
+        <div>
+          <h2 id="modalHistTitle" class="card-title">Prediction Details</h2>
+          <p id="modalHistSubtitle" class="card-subtitle"></p>
+        </div>
         <button id="closeHistModal" type="button" class="pill-btn">Close</button>
       </div>
-      <div id="modalHistBody" style="display:flex;flex-direction:column;gap:12px;font-size:0.9rem;"></div>
+      <div id="modalHistBody" style="display:flex;flex-direction:column;gap:14px;font-size:0.9rem;"></div>
+      <div class="hist-modal-footer">
+        <button id="modalPrintBtn" type="button" class="btn btn-outline">Print / Save PDF</button>
+        <button id="modalRerunBtn" type="button" class="btn btn-primary">Re-run Live Check</button>
+      </div>
     </div>
   </div>
 
-  <script src="/js/api.js"></script>
-  <script src="/js/layout.js"></script>
-  <script src="/js/history.js"></script>
+  <!-- Side-by-Side Comparison Modal -->
+  <div id="compareModal" class="modal-backdrop">
+    <div class="modal-box modal-wide">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Compare Predictions</h2>
+          <p class="card-subtitle">Side-by-side comparison of risk level, confidence, and environmental conditions</p>
+        </div>
+        <button id="closeCompareModal" type="button" class="pill-btn">Close</button>
+      </div>
+      <div id="compareModalBody" style="overflow-x:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="modal-box modal-sm">
+      <div class="card-header" style="margin-bottom:8px;">
+        <h2 id="confirmTitle" class="card-title">Confirm Delete</h2>
+      </div>
+      <p id="confirmMessage" style="margin:0 0 18px;color:var(--muted);line-height:1.5;font-size:0.9rem;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button id="confirmCancelBtn" type="button" class="btn btn-outline">Cancel</button>
+        <button id="confirmOkBtn" type="button" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js?v=12"></script>
+  <script src="/js/layout.js?v=12"></script>
+  <script src="/js/history.js?v=14"></script>
 </body>
 </html>

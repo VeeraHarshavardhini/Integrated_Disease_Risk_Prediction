@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard — Integrated Disease Risk Prediction</title>
-  <link rel="stylesheet" href="/css/styles.css?v=10" />
+  <link rel="stylesheet" href="/css/styles.css?v=13" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -71,8 +71,8 @@
       display: flex; justify-content: space-between; align-items: flex-start;
       gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
     }
-    .card-title { margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; }
-    .card-subtitle { margin-top: 3px; font-size: .8rem; color: var(--muted); }
+    .card-title { margin: 0; font-size: .96rem; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .card-subtitle { margin-top: 3px; font-size: .75rem; color: var(--muted); }
 
     .live-dot {
       width: 9px; height: 9px; border-radius: 50%; background: var(--low);
@@ -141,15 +141,15 @@
       background: var(--brand); color: #fff; flex-shrink: 0;
     }
     .temp-hero { display: flex; align-items: center; gap: 12px; }
-    .temp-value { font-size: 2.3rem; font-weight: 800; line-height: 1; letter-spacing: -.02em; color: var(--ink); }
+    .temp-value { font-size: 1.9rem; font-weight: 800; line-height: 1; letter-spacing: -.02em; color: var(--ink); }
 
     .weather-metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
     @media (max-width: 560px) { .weather-metrics-grid { grid-template-columns: repeat(2, 1fr); } }
     .mini-metric {
       padding: 12px 14px; background: #F8FAFB; border: 1px solid var(--line); border-radius: var(--radius-sm);
     }
-    .mini-metric-label { font-size: .74rem; color: var(--muted); font-weight: 600; }
-    .mini-metric-val { margin-top: 4px; font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+    .mini-metric-label { font-size: .72rem; color: var(--muted); font-weight: 600; }
+    .mini-metric-val { margin-top: 4px; font-size: .95rem; font-weight: 700; color: var(--ink); }
 
     /* ---------- Disease risk cards (JS can use these classes) ---------- */
     .disease-risk-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
@@ -161,7 +161,7 @@
     .disease-card.risk-medium, .risk-card.risk-medium { border-left-color: var(--med);  background: #FFFDF6; }
     .disease-card.risk-low,    .risk-card.risk-low    { border-left-color: var(--low);  background: #F9FDFB; }
     .disease-card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .disease-name { font-size: 1rem; font-weight: 700; }
+    .disease-name { font-size: .92rem; font-weight: 700; }
     .disease-periods { display: flex; gap: 16px; margin-top: 8px; font-size: .8rem; color: var(--muted); }
     .disease-periods strong { color: var(--ink); }
     .disease-reason { margin-top: 8px; font-size: .84rem; color: #3B4B5C; }
@@ -218,8 +218,8 @@
       position: absolute; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center; text-align: center; pointer-events: none;
     }
-    .aqi-score { font-size: 2.1rem; font-weight: 800; line-height: 1; }
-    .aqi-cat { margin-top: 4px; font-size: .78rem; font-weight: 600; color: var(--muted); }
+    .aqi-score { font-size: 1.85rem; font-weight: 800; line-height: 1; }
+    .aqi-cat { margin-top: 4px; font-size: .74rem; font-weight: 600; color: var(--muted); }
     .aqi-tiers { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 180px; }
     .aqi-tier-chip {
       padding: 8px 12px; font-size: .8rem; font-weight: 600; border-radius: var(--radius-sm);
@@ -249,8 +249,6 @@
     .leaflet-popup-content-wrapper { border-radius: 12px; }
     .leaflet-popup-content { font-family: inherit; font-size: .85rem; }
   </style>
-
-    <link rel="stylesheet" href="/css/theme.css?v=1" />
 </head>
 <body>
   <div class="app-shell">
@@ -288,8 +286,8 @@
                   </svg>
                 </div>
                 <div>
-                  <div id="dashLocName" style="font-size:1.08rem;font-weight:700;">--</div>
-                  <div id="dashLocSub" style="font-size:0.8rem;color:#64748B;">--</div>
+                  <div id="dashLocName" style="font-size:0.96rem;font-weight:700;">--</div>
+                  <div id="dashLocSub" style="font-size:0.75rem;color:#64748B;">--</div>
                 </div>
               </div>
 
@@ -473,7 +471,7 @@
   </div>
 
   <script src="/js/api.js?v=12"></script>
-  <script src="/js/layout.js?v=10"></script>
-  <script src="/js/dashboard.js?v=13"></script>
+  <script src="/js/layout.js?v=12"></script>
+  <script src="/js/dashboard.js?v=14"></script>
 </body>
 </html>

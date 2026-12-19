@@ -123,9 +123,16 @@ SUPPORTED_DISEASES = [
     "Acute Diarrheal Diseases",
     "Influenza",
     "Respiratory Infections",
+    "COVID-19",
+    "RSV",
+    "HMPV",
+    "Nipah",
+    "Mpox",
     "Asthma/COPD risk",
     "Heat-related illness",
 ]
+
+ADVISORY_VIRUSES = {"HMPV", "Nipah", "Mpox"}
 
 
 class PredictionRequest(BaseModel):
