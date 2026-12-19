@@ -1,5 +1,4 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "app.py": {
       "includeFiles": "{frontend,backend/ml/saved_models}/**",
