@@ -1,0 +1,12 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+*.db
+*.sqlite3
+.vscode/
+.vercel/
+database/.jwt_secret
+database/google_client_id.txt
