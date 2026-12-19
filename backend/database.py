@@ -1,28 +1,62 @@
-"""SQLite database configuration and session management."""
+"""Database configuration and session management.
 
+Uses PostgreSQL when the DATABASE_URL environment variable is set (e.g. Neon on Vercel),
+otherwise a local SQLite file (database/health_warning.db) for development.
+"""
+
+import os
+import tempfile
 from pathlib import Path
+
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.pool import NullPool
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATABASE_DIR = BASE_DIR / "database"
-DATABASE_DIR.mkdir(parents=True, exist_ok=True)
-
 DATABASE_PATH = DATABASE_DIR / "health_warning.db"
-SQLALCHEMY_DATABASE_URL = f"sqlite:///{DATABASE_PATH.as_posix()}"
-
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL,
-    connect_args={"check_same_thread": False},
-)
 
 
-@event.listens_for(engine, "connect")
-def _set_sqlite_pragma(dbapi_connection, _connection_record):
-    """Enable foreign key constraints in SQLite."""
-    cursor = dbapi_connection.cursor()
-    cursor.execute("PRAGMA foreign_keys=ON")
-    cursor.close()
+def _build_database_url() -> str:
+    global DATABASE_PATH
+    url = os.getenv("DATABASE_URL", "").strip().strip('"').strip("'")
+    if url:
+        if url.startswith("postgres://"):
+            url = "postgresql://" + url[len("postgres://"):]
+        if url.startswith("postgresql://"):
+            url = "postgresql+psycopg2://" + url[len("postgresql://"):]
+        return url
+    try:
+        DATABASE_DIR.mkdir(parents=True, exist_ok=True)
+        probe = DATABASE_DIR / ".write_test"
+        probe.write_text("ok")
+        probe.unlink()
+    except OSError:
+        # Read-only host with no DATABASE_URL: fall back to a temporary DB (data is lost on restart).
+        DATABASE_PATH = Path(tempfile.gettempdir()) / "health_warning.db"
+    return f"sqlite:///{DATABASE_PATH.as_posix()}"
+
+
+SQLALCHEMY_DATABASE_URL = _build_database_url()
+IS_SQLITE = SQLALCHEMY_DATABASE_URL.startswith("sqlite")
+
+if IS_SQLITE:
+    engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False})
+
+    @event.listens_for(engine, "connect")
+    def _set_sqlite_pragma(dbapi_connection, _connection_record):
+        """Enable foreign key constraints in SQLite."""
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+else:
+    engine_kwargs = {"pool_pre_ping": True}
+    if os.getenv("VERCEL"):
+        # Serverless: every instance opens its own short-lived connections.
+        engine_kwargs["poolclass"] = NullPool
+    else:
+        engine_kwargs["pool_recycle"] = 300
+    engine = create_engine(SQLALCHEMY_DATABASE_URL, **engine_kwargs)
 
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

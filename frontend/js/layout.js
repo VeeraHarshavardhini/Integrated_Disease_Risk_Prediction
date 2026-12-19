@@ -286,6 +286,7 @@ function setupGlobalLocationSearch() {
   if (!input || !dropdown) return;
 
   let debounceTimer = null;
+  let abortCtrl = null;
 
   async function performSearch() {
     const q = input.value.trim();
@@ -293,10 +294,13 @@ function setupGlobalLocationSearch() {
       dropdown.classList.remove("open");
       return;
     }
-    dropdown.innerHTML = `<div class="search-result-item">Searching OpenStreetMap...</div>`;
+    dropdown.innerHTML = `<div class="search-result-item">Searching...</div>`;
     dropdown.classList.add("open");
+    if (abortCtrl) abortCtrl.abort();
+    const ctrl = new AbortController();
+    abortCtrl = ctrl;
     try {
-      const data = await apiRequest(`/api/locations/search?q=${encodeURIComponent(q)}&limit=5`);
+      const data = await apiRequest(`/api/locations/search?q=${encodeURIComponent(q)}&limit=5`, { signal: ctrl.signal });
       const results = data.results || [];
       if (results.length === 0) {
         dropdown.innerHTML = `<div class="search-result-item">No matching locations found.</div>`;
@@ -328,6 +332,7 @@ function setupGlobalLocationSearch() {
         });
       });
     } catch (err) {
+      if (err.name === "AbortError") return;
       dropdown.innerHTML = `<div class="search-result-item" style="color:#D9534F;">${escapeHtml(err.message)}</div>`;
     }
   }

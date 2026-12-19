@@ -74,8 +74,12 @@ if FRONTEND_DIR.exists():
     app.mount("/css", StaticFiles(directory=str(FRONTEND_DIR / "css")), name="css")
     app.mount("/js", StaticFiles(directory=str(FRONTEND_DIR / "js")), name="js")
     assets_dir = FRONTEND_DIR / "assets"
-    assets_dir.mkdir(parents=True, exist_ok=True)
-    app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+    try:
+        assets_dir.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass  # read-only host (Vercel); the folder is optional
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
 
     PAGE_FILES = [
         "index.html",

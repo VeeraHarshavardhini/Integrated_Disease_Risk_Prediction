@@ -66,18 +66,46 @@ def list_locations(
     return db.query(Location).order_by(Location.id.asc()).all()
 
 
+def _local_matches(db: Session, q: str, limit: int = 5):
+    """Instant lookup in saved/preset places (e.g. Benz Circle, Patamata) before any web call."""
+    term = q.split(",")[0].strip().lower().replace("%", "").replace("_", "")
+    if len(term) < 2:
+        return []
+    rows = (
+        db.query(Location)
+        .filter(func.lower(Location.name).like(f"%{term}%"))
+        .order_by(Location.id.asc())
+        .limit(40)
+        .all()
+    )
+    rows.sort(key=lambda r: (0 if r.name.lower().startswith(term) else 1, len(r.name)))
+    return [
+        {
+            "name": r.name,
+            "display_name": r.display_name,
+            "latitude": r.latitude,
+            "longitude": r.longitude,
+            "country": r.country,
+            "state": r.state,
+            "source": r.source,
+        }
+        for r in rows[:limit]
+    ]
+
+
 @router.get("/locations/search")
 async def search_locations(
     q: str = Query(..., min_length=2, max_length=120),
     limit: int = Query(6, ge=1, le=10),
+    db: Session = Depends(get_db),
     _current_user: User = Depends(get_current_user),
 ):
-    """Search worldwide locations using Nominatim / OpenStreetMap."""
+    """Search saved places first, then worldwide places via Open-Meteo + Nominatim / OpenStreetMap."""
     try:
-        results = await search_locations_nominatim(q, limit=limit)
+        results = await search_locations_nominatim(q, limit=limit, local_results=_local_matches(db, q))
     except LocationServiceError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
-    return {"source": "Nominatim / OpenStreetMap", "query": q, "results": results}
+    return {"source": "Saved places + Open-Meteo + Nominatim / OpenStreetMap", "query": q, "results": results}
 
 
 @router.get("/locations/reverse", response_model=LocationOut)

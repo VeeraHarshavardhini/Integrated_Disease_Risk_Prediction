@@ -27,16 +27,22 @@ def _load_secret_key() -> str:
     env_key = os.getenv("JWT_SECRET_KEY")
     if env_key:
         return env_key
-    os.makedirs(os.path.dirname(_SECRET_FILE), exist_ok=True)
-    if os.path.exists(_SECRET_FILE):
-        with open(_SECRET_FILE, "r", encoding="utf-8") as fh:
-            key = fh.read().strip()
-            if key:
-                return key
-    key = secrets.token_urlsafe(48)
-    with open(_SECRET_FILE, "w", encoding="utf-8") as fh:
-        fh.write(key)
-    return key
+    try:
+        os.makedirs(os.path.dirname(_SECRET_FILE), exist_ok=True)
+        if os.path.exists(_SECRET_FILE):
+            with open(_SECRET_FILE, "r", encoding="utf-8") as fh:
+                key = fh.read().strip()
+                if key:
+                    return key
+        key = secrets.token_urlsafe(48)
+        with open(_SECRET_FILE, "w", encoding="utf-8") as fh:
+            fh.write(key)
+        return key
+    except OSError:
+        # Read-only host (e.g. Vercel) and no JWT_SECRET_KEY set: use a temporary key.
+        # Logins will not survive a restart, so set JWT_SECRET_KEY in the host settings.
+        print("WARNING: JWT_SECRET_KEY is not set; using a temporary key.")
+        return secrets.token_urlsafe(48)
 
 
 SECRET_KEY = _load_secret_key()

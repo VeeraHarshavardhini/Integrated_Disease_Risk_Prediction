@@ -16,8 +16,11 @@ _SEARCH_CACHE: Dict[str, Tuple[float, List[Dict[str, Any]]]] = {}
 _REVERSE_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
 _NEARBY_CACHE: Dict[str, Tuple[float, List[Dict[str, Any]]]] = {}
 _CACHE_TTL_SECONDS = 300.0
-_LAST_REQUEST_AT = 0.0
+_NEXT_SLOT_AT = 0.0
 _RATE_LOCK = asyncio.Lock()
+_NOMINATIM_GAP = 1.05          # Nominatim policy: max ~1 request / second
+_NOMINATIM_MAX_QUEUE_WAIT = 1.6  # if the queue is longer than this, skip Nominatim for this search
+_NOMINATIM_SEARCH_BUDGET = 2.0   # max seconds a search waits for Nominatim before answering without it
 _HTTP_CLIENT: Optional[httpx.AsyncClient] = None
 
 
@@ -54,19 +57,47 @@ def _extract_area_name(address: Dict[str, Any], fallback: str) -> str:
     return (area or city or fallback).strip()
 
 
+async def _reserve_nominatim_slot(max_wait: Optional[float] = _NOMINATIM_MAX_QUEUE_WAIT) -> Optional[float]:
+    """Reserve the next 1-per-second Nominatim slot WITHOUT holding a lock while waiting.
+
+    Returns the seconds to sleep, or None when the queue is too long (caller should skip
+    Nominatim so one slow/stale search never blocks the next one).
+    """
+    global _NEXT_SLOT_AT
+    async with _RATE_LOCK:
+        now = time.monotonic()
+        slot = max(now, _NEXT_SLOT_AT)
+        delay = slot - now
+        if max_wait is not None and delay > max_wait:
+            return None
+        _NEXT_SLOT_AT = slot + _NOMINATIM_GAP
+    return delay
+
+
 async def _search_open_meteo_geocoding(query: str, limit: int = 8) -> List[Dict[str, Any]]:
     """Fast, keyless geocoding via Open-Meteo for cities, towns, and villages worldwide."""
-    try:
-        client = _get_client()
-        resp = await client.get(
-            OPEN_METEO_GEOCODING_URL,
-            params={"name": query, "count": max(1, min(limit, 15)), "language": "en", "format": "json"},
-            timeout=5.0,
-        )
-        resp.raise_for_status()
-        results = resp.json().get("results") or []
-    except (httpx.HTTPError, ValueError):
-        return []
+    # Open-Meteo matches on a plain place name only ("Benz Circle, Andhra Pradesh" returns nothing),
+    # so try the full text first and then just the part before the first comma.
+    attempts = [query]
+    head = query.split(",")[0].strip()
+    if head and head.lower() != query.lower():
+        attempts.append(head)
+
+    results: List[Dict[str, Any]] = []
+    for text in attempts:
+        try:
+            client = _get_client()
+            resp = await client.get(
+                OPEN_METEO_GEOCODING_URL,
+                params={"name": text, "count": max(1, min(limit, 15)), "language": "en", "format": "json"},
+                timeout=4.0,
+            )
+            resp.raise_for_status()
+            results = resp.json().get("results") or []
+        except (httpx.HTTPError, ValueError):
+            results = []
+        if results:
+            break
 
     items: List[Dict[str, Any]] = []
     for r in results:
@@ -88,9 +119,8 @@ async def _search_open_meteo_geocoding(query: str, limit: int = 8) -> List[Dict[
     return items
 
 
-async def _search_nominatim(query: str, limit: int = 8) -> List[Dict[str, Any]]:
-    """Search local neighborhoods/areas via Nominatim OSM with rate limiting."""
-    global _LAST_REQUEST_AT
+async def _search_nominatim(query: str, limit: int = 8) -> Optional[List[Dict[str, Any]]]:
+    """Search local neighborhoods/areas via Nominatim OSM. Returns None if it failed or was skipped."""
     params = {
         "q": query,
         "format": "jsonv2",
@@ -99,19 +129,18 @@ async def _search_nominatim(query: str, limit: int = 8) -> List[Dict[str, Any]]:
     }
     headers = {"User-Agent": USER_AGENT}
 
-    async with _RATE_LOCK:
-        elapsed = time.monotonic() - _LAST_REQUEST_AT
-        if elapsed < 1.05:
-            await asyncio.sleep(1.05 - elapsed)
-        try:
-            client = _get_client()
-            response = await client.get(NOMINATIM_SEARCH_URL, params=params, headers=headers, timeout=4.5)
-            response.raise_for_status()
-            raw_results = response.json()
-        except (httpx.HTTPError, ValueError):
-            raw_results = []
-        finally:
-            _LAST_REQUEST_AT = time.monotonic()
+    delay = await _reserve_nominatim_slot()
+    if delay is None:
+        return None
+    if delay > 0:
+        await asyncio.sleep(delay)
+    try:
+        client = _get_client()
+        response = await client.get(NOMINATIM_SEARCH_URL, params=params, headers=headers, timeout=4.5)
+        response.raise_for_status()
+        raw_results = response.json()
+    except (httpx.HTTPError, ValueError):
+        return None
 
     nom_results: List[Dict[str, Any]] = []
     for item in raw_results:
@@ -130,27 +159,48 @@ async def _search_nominatim(query: str, limit: int = 8) -> List[Dict[str, Any]]:
     return nom_results
 
 
-async def search_locations_nominatim(query: str, limit: int = 8) -> List[Dict[str, Any]]:
-    """Search every city, town, and local area using Open-Meteo Geocoding + Nominatim OSM in parallel."""
+async def search_locations_nominatim(
+    query: str,
+    limit: int = 8,
+    local_results: Optional[List[Dict[str, Any]]] = None,
+) -> List[Dict[str, Any]]:
+    """Search saved places + Open-Meteo Geocoding + Nominatim OSM.
+
+    Saved/preset places and Open-Meteo answer in well under a second. Nominatim is slower
+    (1 request/second policy), so we wait for it only up to a small budget and never let a
+    slow Nominatim call hold up the whole dropdown.
+    """
     cleaned = query.strip()
     if len(cleaned) < 2:
         return []
 
+    local_results = local_results or []
     cache_key = f"{cleaned.lower()}::{limit}"
     now = time.monotonic()
     cached = _SEARCH_CACHE.get(cache_key)
     if cached and cached[0] > now:
-        return cached[1]
+        remote = cached[1]
+    else:
+        om_task = asyncio.create_task(_search_open_meteo_geocoding(cleaned, limit=limit))
+        nom_task = asyncio.create_task(_search_nominatim(cleaned, limit=limit))
+        om_results = await om_task
+        done, _pending = await asyncio.wait({nom_task}, timeout=_NOMINATIM_SEARCH_BUDGET)
+        nom_results: Optional[List[Dict[str, Any]]] = None
+        if nom_task in done:
+            try:
+                nom_results = nom_task.result()
+            except Exception:  # never let a geocoder error break search
+                nom_results = None
+        else:
+            nom_task.cancel()
+        remote = (nom_results or []) + om_results
+        # Only cache complete answers, so a temporary Nominatim failure is retried next keystroke.
+        if nom_results is not None:
+            _SEARCH_CACHE[cache_key] = (time.monotonic() + _CACHE_TTL_SECONDS, remote)
 
-    # Run fast Open-Meteo Geocoding and Nominatim OSM concurrently
-    om_results, nom_results = await asyncio.gather(
-        _search_open_meteo_geocoding(cleaned, limit=limit),
-        _search_nominatim(cleaned, limit=limit),
-    )
-
-    # Merge and deduplicate close coordinates (~300m)
+    # Merge and deduplicate close coordinates (~300m); saved/preset places come first.
     merged: List[Dict[str, Any]] = []
-    for candidate in nom_results + om_results:
+    for candidate in list(local_results) + list(remote):
         too_close = any(
             abs(candidate["latitude"] - m["latitude"]) < 0.003
             and abs(candidate["longitude"] - m["longitude"]) < 0.003
@@ -159,14 +209,11 @@ async def search_locations_nominatim(query: str, limit: int = 8) -> List[Dict[st
         if not too_close:
             merged.append(candidate)
 
-    final_results = merged[: max(limit, 8)]
-    _SEARCH_CACHE[cache_key] = (time.monotonic() + _CACHE_TTL_SECONDS, final_results)
-    return final_results
+    return merged[: max(limit, 8)]
 
 
 async def reverse_geocode_nominatim(latitude: float, longitude: float) -> Dict[str, Any]:
     """Reverse-geocode coordinates from map click or GPS into a named area."""
-    global _LAST_REQUEST_AT
     lat_r = round(float(latitude), 5)
     lon_r = round(float(longitude), 5)
     cache_key = f"{lat_r:.4f},{lon_r:.4f}"
@@ -184,10 +231,11 @@ async def reverse_geocode_nominatim(latitude: float, longitude: float) -> Dict[s
     }
     headers = {"User-Agent": USER_AGENT}
 
-    async with _RATE_LOCK:
-        elapsed = time.monotonic() - _LAST_REQUEST_AT
-        if elapsed < 1.05:
-            await asyncio.sleep(1.05 - elapsed)
+    raw: Dict[str, Any] = {}
+    delay = await _reserve_nominatim_slot(max_wait=None)  # explicit click/GPS: always wait our turn
+    if delay is not None:
+        if delay > 0:
+            await asyncio.sleep(delay)
         try:
             client = _get_client()
             response = await client.get(NOMINATIM_REVERSE_URL, params=params, headers=headers, timeout=6.0)
@@ -195,8 +243,6 @@ async def reverse_geocode_nominatim(latitude: float, longitude: float) -> Dict[s
             raw = response.json()
         except (httpx.HTTPError, ValueError):
             raw = {}
-        finally:
-            _LAST_REQUEST_AT = time.monotonic()
 
     address = raw.get("address") or {}
     fallback = f"Location ({lat_r:.3f}, {lon_r:.3f})"

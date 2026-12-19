@@ -273,6 +273,7 @@
   let suggestItems = [];
   let activeIdx = -1;
   const searchCache = new Map(); // query text -> results (instant repeat searches)
+  let searchAbort = null; // cancels the previous in-flight search when the user keeps typing
 
   function closeSuggestions() {
     resBox.classList.remove("open");
@@ -339,6 +340,9 @@
 
   async function fetchSuggestions(q) {
     const seq = ++searchSeq;
+    if (searchAbort) searchAbort.abort();
+    const ctrl = new AbortController();
+    searchAbort = ctrl;
     const state = stateSelect?.value || "";
     resBox.innerHTML = `<div class="sugg-empty">Searching...</div>`;
     resBox.classList.add("open");
@@ -347,23 +351,25 @@
     const run = async (text) => {
       const key = text.toLowerCase();
       if (searchCache.has(key)) return searchCache.get(key);
-      const data = await apiRequest(`/api/locations/search?q=${encodeURIComponent(text)}&limit=6`);
+      const data = await apiRequest(`/api/locations/search?q=${encodeURIComponent(text)}&limit=6`, { signal: ctrl.signal });
       const results = data.results || [];
-      searchCache.set(key, results);
+      if (results.length) searchCache.set(key, results); // never cache empty/failed lookups
       return results;
     };
+    // Network errors become "no results", but a cancelled search must stop the whole chain.
+    const safe = (text) => run(text).catch((e) => { if (e.name === "AbortError") throw e; return []; });
 
     try {
       // 1 request normally. State-less retry only if the state-scoped search found nothing.
-      let items = await run(scoped(q)).catch(() => []);
-      if (!items.length && state) items = await run(q).catch(() => []);
+      let items = await safe(scoped(q));
+      if (!items.length && state) items = await safe(q);
       const exactCount = items.length;
 
       // Alternate spelling fallback when nothing was found (max 1 extra request)
       if (exactCount === 0) {
         const variants = queryVariants(q).slice(0, 1);
         if (variants.length) {
-          const lists = await Promise.all(variants.map((v) => run(scoped(v)).catch(() => [])));
+          const lists = await Promise.all(variants.map((v) => safe(scoped(v))));
           items = items.concat(...lists);
         }
       }
@@ -391,7 +397,7 @@
       const noExact = exactCount === 0 && items.length > 0;
       renderSuggestions(items, noExact ? `No exact match for "${q}". Did you mean:` : "");
     } catch (err) {
-      if (seq !== searchSeq) return;
+      if (err.name === "AbortError" || seq !== searchSeq) return;
       resBox.innerHTML = `<div class="sugg-empty">${escapeHtml(err.message || "Search failed. Try again.")}</div>`;
     }
   }
